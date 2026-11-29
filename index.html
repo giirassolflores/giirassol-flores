@@ -1395,6 +1395,21 @@ main.wrap#catalogArea{
 }
 </style>
 
+
+<style id="gf-cart-summary-clear-v22">
+.cart-summary-card{margin:10px 0 14px;padding:14px;background:#fffaf0;border:1px solid #eadfc9;border-radius:14px;color:#2e3b2d}
+.cart-summary-heading{font-size:16px;font-weight:800;margin-bottom:10px;color:#2e3b2d}
+.cart-summary-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:7px 0;border-bottom:1px solid #eee5d6;font-size:14px;line-height:1.35}
+.cart-summary-row strong{white-space:nowrap;font-weight:700}
+.cart-summary-detail{padding-left:10px;color:#76684e;font-size:12px}
+.cart-summary-discount{color:#287344;font-weight:700}
+.cart-summary-total{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding-top:11px;border-top:2px solid #e4d5b9;font-size:16px;font-weight:800}
+.cart-summary-total strong{font-size:21px;color:#bd2828;white-space:nowrap}
+.cart-summary-foot{margin-top:10px;padding:9px 10px;background:#f4eddd;border-radius:9px;color:#75694f;font-size:11px;line-height:1.45}
+.cart-summary-empty{margin:4px 0;font-size:13px;color:#76684e}
+.cart-shipping-note{font-size:12px;line-height:1.5;margin:0 0 10px}
+</style>
+
 </head>
 
 <body>
@@ -1556,10 +1571,7 @@ main.wrap#catalogArea{
 
   <div class="total" id="total">Total dos itens com preço: R$ 0,00</div>
 
-  <p class="notice">
-    Flores e flores especiais não têm preço exibido.
-     Flores: 1 flor R$ 50 e cada adicional + R$ 25. Flores especiais têm acréscimo de R$ 5 por flor. Sem limite de quantidade. Pelúcias e adicionais somam seus preços cadastrados.
-  </p>
+  <p class="notice cart-shipping-note">O subtotal não inclui frete. Se escolher entrega, o valor será combinado com a loja pelo WhatsApp.</p>
 
   <button class="btn" style="width:100%" onclick="checkout()">
     Finalizar pedido pelo WhatsApp
@@ -2054,15 +2066,23 @@ function renderCart() {
   const pricing=getCartPricing(),total=pricing.subtotal;
   const discount=appliedCoupon?Math.min(total,Number((appliedCoupon.discount_type==='percentage'?total*appliedCoupon.discount_value/100:appliedCoupon.discount_value).toFixed(2))):0;
   const ct=pricing.categoryTotals;
-  const categoryLines=[];
-  if(ct['Flores'].count)categoryLines.push('<div>Flores: '+ct['Flores'].count+' unidade(s)</div>');
-  if(ct['Flores especiais'].count)categoryLines.push('<div>Flores especiais: '+ct['Flores especiais'].count+' unidade(s)</div>');
-  if(pricing.flowerCount)categoryLines.push('<div>Valor calculado das flores: '+money(pricing.flowerTotal)+'</div>');
-  if(pricing.specialFlowerSurcharge)categoryLines.push('<div>Acréscimo de flores especiais ('+pricing.specialFlowerCount+' × R$ 5,00): '+money(pricing.specialFlowerSurcharge)+'</div>');
-  ['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{if(ct[category].count)categoryLines.push('<div>'+category+': '+money(ct[category].total)+'</div>');});
-  categoryLines.push('<div style="margin-top:6px;font-weight:800">Total parcial: '+money(total-discount)+'</div>');
-  if(discount)categoryLines.push('<div style="color:#287344;margin-top:4px">Cupom '+escapeProductText(appliedCoupon.code)+': −'+money(discount)+' (valor antes do desconto: '+money(total)+')</div>');
-  document.getElementById('total').innerHTML=categoryLines.join('');
+  const rows=[];
+  if(pricing.flowerCount){
+    rows.push('<div class="cart-summary-row"><span>Flores ('+pricing.flowerCount+' unidade(s))</span><strong>'+money(pricing.flowerTotal)+'</strong></div>');
+  }
+  if(pricing.specialFlowerSurcharge){
+    rows.push('<div class="cart-summary-row cart-summary-detail"><span>Adicional de flores especiais ('+pricing.specialFlowerCount+' × R$ 5,00)</span><strong>'+money(pricing.specialFlowerSurcharge)+'</strong></div>');
+  }
+  ['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{
+    if(ct[category].count)rows.push('<div class="cart-summary-row"><span>'+category+' ('+ct[category].count+' un.)</span><strong>'+money(ct[category].total)+'</strong></div>');
+  });
+  const couponLine=discount?'<div class="cart-summary-row cart-summary-discount"><span>Cupom '+escapeProductText(appliedCoupon.code)+'</span><strong>−'+money(discount)+'</strong></div>':'';
+  document.getElementById('total').innerHTML=
+    '<div class="cart-summary-card"><div class="cart-summary-heading">Resumo do pedido</div>'+
+    (rows.length?rows.join(''):'<p class="cart-summary-empty">Adicione produtos para ver os valores.</p>')+
+    couponLine+
+    '<div class="cart-summary-total"><span>'+ (discount?'Total com desconto':'Subtotal do pedido') +'</span><strong>'+money(total-discount)+'</strong></div>'+
+    '<div class="cart-summary-foot">Flores: 1ª unidade R$ 50,00; cada unidade adicional R$ 25,00. Flores especiais: + R$ 5,00 por unidade.</div></div>';
 }
 
 
