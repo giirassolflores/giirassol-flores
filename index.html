@@ -1324,6 +1324,23 @@ main.wrap#catalogArea{
 </style>
 
 
+
+
+<style id="gf-store-info-seam-desktop-alignment-v20">
+/* Alinha a parte visível do GIF com a divisão entre o catálogo e a seção de encomendas.
+   O deslocamento é visual; a margem compensa a altura para manter o conteúdo abaixo da decoração. */
+.store-info-top-decor[src]{
+  transform:translate(-50%,-24px)!important;
+  margin-bottom:-24px!important;
+}
+@media(max-width:700px){
+  .store-info-top-decor[src]{
+    transform:translate(-50%,-24px)!important;
+    margin-bottom:-24px!important;
+  }
+}
+</style>
+
 </head>
 
 <body>
