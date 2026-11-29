@@ -1341,6 +1341,60 @@ main.wrap#catalogArea{
 }
 </style>
 
+
+<style id="gf-store-info-seam-final-v21">
+/* A seção de informações começa abaixo do GIF: deixa uma faixa vermelha livre
+   entre a decoração e o cartão, enquanto o centro do GIF acompanha a quebra
+   entre o amarelo do catálogo e o vermelho da área de encomendas. */
+.store-info-seam{
+  position:relative!important;
+  z-index:5!important;
+  width:100%!important;
+  height:auto!important;
+  line-height:0!important;
+  margin-top:-50px!important;
+  margin-bottom:38px!important;
+  pointer-events:none!important;
+}
+.store-info-top-decor[src]{
+  display:block!important;
+  width:100vw!important;
+  max-width:none!important;
+  height:auto!important;
+  aspect-ratio:1080/150!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  position:relative!important;
+  left:50%!important;
+  transform:translateX(-50%)!important;
+  margin:0!important;
+  padding:0!important;
+}
+.store-info{
+  position:relative!important;
+  z-index:1!important;
+  margin-top:0!important;
+  padding-top:clamp(20px,3vw,30px)!important;
+}
+@media(max-width:700px){
+  .store-info-seam{
+    margin-top:-50px!important;
+    margin-bottom:38px!important;
+  }
+  .store-info-top-decor[src]{
+    width:100vw!important;
+    aspect-ratio:1080/150!important;
+    object-fit:contain!important;
+    transform:translateX(-50%)!important;
+    margin:0!important;
+  }
+  .store-info{
+    margin-top:0!important;
+    padding-top:18px!important;
+  }
+}
+</style>
+
 </head>
 
 <body>
