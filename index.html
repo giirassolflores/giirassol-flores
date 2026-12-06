@@ -1406,7 +1406,7 @@ main.wrap#catalogArea{
 .cart-summary-discount{color:#287344;font-weight:700}
 .cart-summary-total{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding-top:11px;border-top:2px solid #e4d5b9;font-size:16px;font-weight:800}
 .cart-summary-total strong{font-size:21px;color:#bd2828;white-space:nowrap}
-.cart-summary-foot{margin-top:10px;padding:9px 10px;background:#f4eddd;border-radius:9px;color:#75694f;font-size:11px;line-height:1.45}
+.cart-summary-foot{margin-top:10px;padding:9px 10px;background:#f4eddd;border-radius:9px;color:#75694f;font-size:11px;line-height:1.45}\n.cart-special-note{margin-top:10px;padding:10px 11px;background:#fff4d7;border:1px solid #ead9a8;border-radius:10px;color:#6b5730;font-size:12px;line-height:1.5}\n.cart-special-note strong{color:#9a5b16;font-weight:800}
 .cart-summary-empty{margin:4px 0;font-size:13px;color:#76684e}
 .cart-shipping-note{font-size:12px;line-height:1.5;margin:0 0 10px}
 </style>
@@ -2095,10 +2095,7 @@ function renderCart() {
   const ct=pricing.categoryTotals;
   const rows=[];
   if(pricing.flowerCount){
-    rows.push('<div class="cart-summary-row"><span>Flores ('+pricing.flowerCount+' unidade(s))</span><strong>'+money(pricing.flowerTotal)+'</strong></div>');
-  }
-  if(pricing.specialFlowerSurcharge){
-    rows.push('<div class="cart-summary-row cart-summary-detail"><span>'+(pricing.normalFlowerCount?'Ajuste de flores especiais ('+pricing.specialFlowerCount+' × R$ 10,00)':'Tabela de flores especiais (+ R$ 10,00)')+'</span><strong>'+money(pricing.specialFlowerSurcharge)+'</strong></div>');
+    rows.push('<div class="cart-summary-row"><span>Flores ('+pricing.flowerCount+' unidade(s))</span><strong>'+money(pricing.flowerTotal+pricing.specialFlowerSurcharge)+'</strong></div>');
   }
   ['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{
     if(ct[category].count)rows.push('<div class="cart-summary-row"><span>'+category+' ('+ct[category].count+' un.)</span><strong>'+money(ct[category].total)+'</strong></div>');
@@ -2109,7 +2106,7 @@ function renderCart() {
     (rows.length?rows.join(''):'<p class="cart-summary-empty">Adicione produtos para ver os valores.</p>')+
     couponLine+
     '<div class="cart-summary-total"><span>'+ (discount?'Total com desconto':'Subtotal do pedido') +'</span><strong>'+money(total-discount)+'</strong></div>'+
-    '<div class="cart-summary-foot">Flores: valor conforme a tabela de tamanhos do buquê (1 a 50 flores); acima de 50, + R$ 11,00 por flor. Flores especiais: buquê só de especiais = tabela normal + R$ 10,00; em buquê misto, + R$ 10,00 por flor especial.</div></div>';
+    '<div class="cart-special-note">As <strong>flores especiais</strong> possuem valores diferenciados em relação às <strong>flores tradicionais</strong>. Ao selecionar essas opções, o valor do seu buquê será ajustado automaticamente.</div></div>';
 }
 
 
@@ -2210,8 +2207,7 @@ function checkout() {
   if(appliedCoupon){lines.push('','\u{1F3AB} *Cupom:* '+appliedCoupon.code,'\u{1F49A} *Desconto:* −'+money(couponDiscount));}
   if(ct['Flores'].count)lines.push('','\u{1F339} *FLORES:* '+ct['Flores'].count+' unidade(s)');
   if(ct['Flores especiais'].count)lines.push('','\u{1F490} *FLORES ESPECIAIS:* '+ct['Flores especiais'].count+' unidade(s)');
-  if(pricing.flowerCount)lines.push('\u{1F4B0} *Valor calculado das flores:* '+money(pricing.flowerTotal));
-  if(pricing.specialFlowerSurcharge)lines.push('*'+(pricing.normalFlowerCount?'Ajuste de flores especiais ('+pricing.specialFlowerCount+' × R$ 10,00)':'Tabela de flores especiais (+ R$ 10,00)')+':* '+money(pricing.specialFlowerSurcharge));
+  if(pricing.flowerCount)lines.push('\u{1F4B0} *Valor calculado das flores:* '+money(pricing.flowerTotal+pricing.specialFlowerSurcharge));
   ['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{if(ct[category].count){const emoji=category==='Buquês'?'\u{1F490}':category==='Adicionais'?'\u{1F380}':category==='Pelúcias'?'\u{1F9F8}':category==='Vasinhos 🪴'?'\u{1FAB4}':'\u{1F5DD}';lines.push('',''+emoji+' *'+category.toUpperCase()+':* '+money(ct[category].total));}});
   lines.push('','\u{1F4B0} *Total parcial:* '+money(total-couponDiscount)+(couponDiscount?' (valor antes do desconto: '+money(total)+')':''));
   const orderNotes=(document.getElementById('notes').value||'').trim();
