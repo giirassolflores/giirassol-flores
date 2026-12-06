@@ -1412,21 +1412,10 @@ main.wrap#catalogArea{
 </style>
 
 
-<style id="gf-bel-mascot">
-/* Bel: pequena, delicada e com rastro curto */
-#belFlightLayer{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden;contain:layout paint}
-#belFlightLayer[hidden]{display:none}
-#belFlightTrail{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#belFlightTrail path{fill:none;stroke:#754018;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:6 8}
-#belFlightBee{position:absolute;left:0;top:0;width:50px;height:auto;object-fit:contain;filter:drop-shadow(0 1px 2px #70401e20);will-change:transform;transform-origin:center}
-@media(max-width:700px){#belFlightBee{width:48px}}
-@media(prefers-reduced-motion:reduce){#belFlightLayer{display:none!important}}
-</style>
-
 </head>
 
 <body>
-<div id="belFlightLayer" hidden aria-hidden="true"><svg id="belFlightTrail" xmlns="http://www.w3.org/2000/svg"><path id="belTrailPath" d=""/></svg><img id="belFlightBee" src="bel.svg" alt="" decoding="async"></div>
+
 
 <header class="brand-header">
   <img class="header-decor decor-left" id="decorHeaderLeft" alt="" aria-hidden="true">
@@ -2041,70 +2030,7 @@ function openProductDetails(id){
 function closeProductDetails(){const dialog=document.getElementById('productDialog');if(!dialog)return;dialog.classList.remove('open');dialog.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeProductDetails()});
 
-function belFly(points,duration=4400,fromRight=false){
- const layer=document.getElementById('belFlightLayer'),bee=document.getElementById('belFlightBee'),svg=document.getElementById('belFlightTrail');let trail=document.getElementById('belTrailPath');
- if(!layer||!bee||!trail||!svg||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- layer.hidden=false;svg.setAttribute('viewBox','0 0 '+window.innerWidth+' '+window.innerHeight);
- trail.setAttribute('d','');trail.style.opacity='1';
- const direction=fromRight?-1:1;
- bee.style.width=window.innerWidth<=700?'48px':'50px';
- const frames=points.map((p,i)=>({transform:'translate3d('+Math.round(p.x)+'px,'+Math.round(p.y)+'px,0) rotate('+(i===0?-7:i===points.length-1?7:(i%2?4:-4))+'deg) scaleX('+direction+')'}));
- const motion=bee.animate(frames,{duration,easing:'ease-in-out',fill:'forwards'});
- let samples=[],raf=0,started=performance.now();
- function drawTail(now){
-  if(layer.hidden)return;
-  const r=bee.getBoundingClientRect();
-  samples.push({x:r.left+r.width*.48,y:r.top+r.height*.56,t:now});
-  samples=samples.filter(p=>now-p.t<430);
-  while(samples.length>2){
-   const first=samples[0],last=samples[samples.length-1];
-   if(Math.hypot(last.x-first.x,last.y-first.y)<=92)break;
-   samples.shift();
-  }
-  let paths='';
-  for(let i=0;i<samples.length-1;i+=3){
-   const chunk=samples.slice(i,Math.min(i+4,samples.length));
-   if(chunk.length<2)continue;
-   const d='M '+chunk.map(p=>Math.round(p.x)+' '+Math.round(p.y)).join(' L ');
-   const opacity=Math.max(.12,Math.min(.82,(i+3)/Math.max(4,samples.length)*.9));
-   paths+='<path d="'+d+'" style="stroke-opacity:'+opacity+'"/>';
-  }
-  trail.outerHTML='<g id="belTrailPath">'+paths+'</g>';
-  const next=document.getElementById('belTrailPath');
-  if(next)trail=next;
-  if(now-started<duration)raf=requestAnimationFrame(drawTail);
- }
- raf=requestAnimationFrame(drawTail);
- window.clearTimeout(window.gfBelHideTimer);
- window.gfBelHideTimer=window.setTimeout(()=>{cancelAnimationFrame(raf);layer.hidden=true;motion.cancel();const p=document.getElementById('belTrailPath');if(p)p.innerHTML='';},duration+180);
-}
-function belOnScroll(){
- if(window.gfBelScrollShown||window.scrollY<70)return;
- window.gfBelScrollShown=true;
- const w=window.innerWidth,y=Math.max(105,Math.min(155,window.innerHeight*.22));
- const fromRight=Math.random()>.5,dir=fromRight?-1:1,startX=fromRight?w+55:-55;
- belFly([{x:startX,y:y+6},{x:startX+dir*w*.2,y:y-10},{x:startX+dir*w*.42,y:y+9},{x:startX+dir*w*.65,y:y-8},{x:fromRight?-55:w+55,y:y+3}],4700,fromRight);
- window.removeEventListener('scroll',belOnScroll);
-}
-window.addEventListener('scroll',belOnScroll,{passive:true});
-function belCelebrate(button){
- const target=button&&button.getBoundingClientRect?button.getBoundingClientRect():document.querySelector('.product-dialog-add')?.getBoundingClientRect()||document.querySelector('.carttoggle')?.getBoundingClientRect();
- if(!target)return;
- const w=window.innerWidth,fromRight=Math.random()>.5,dir=fromRight?-1:1;
- const midY=target.top+target.height/2;
- const entry=fromRight?target.right+48:target.left-48;
- const exit=fromRight?-55:w+55;
- const points=[
-  {x:entry,y:midY+5},
-  {x:target.right+12,y:target.top-18},
-  {x:target.left-12,y:target.top-18},
-  {x:target.left-12,y:target.bottom+17},
-  {x:target.right+12,y:target.bottom+17},
-  {x:exit,y:midY+7}
- ];
- belFly(points,3900,fromRight);
-}
-function add(id,button){const product=products.find(p=>String(p.id)===String(id));if(!product||product.available===false){alert('Este produto está indisponível no momento.');return;}if(product.stock_quantity!==null&&product.stock_quantity!==undefined&&(cart[id]||0)>=Number(product.stock_quantity)){alert('Não há mais unidades disponíveis desse produto no estoque.');return;}const belRect=button&&button.getBoundingClientRect?button.getBoundingClientRect():null;cart[id]=(cart[id]||0)+1;persist();renderCart();const cartButton=document.querySelector('.carttoggle');if(cartButton){cartButton.classList.remove('bump');void cartButton.offsetWidth;cartButton.classList.add('bump');}const belTarget=belRect?{getBoundingClientRect:()=>belRect}:(document.querySelector('.product-dialog-add')||document.querySelector('.carttoggle'));belCelebrate(belTarget);}
+function add(id,button){const product=products.find(p=>String(p.id)===String(id));if(!product||product.available===false){alert('Este produto está indisponível no momento.');return;}if(product.stock_quantity!==null&&product.stock_quantity!==undefined&&(cart[id]||0)>=Number(product.stock_quantity)){alert('Não há mais unidades disponíveis desse produto no estoque.');return;}cart[id]=(cart[id]||0)+1;persist();renderCart();const cartButton=document.querySelector('.carttoggle');if(cartButton){cartButton.classList.remove('bump');void cartButton.offsetWidth;cartButton.classList.add('bump');}}
 
 function change(id,d) {
   const product=products.find(p=>String(p.id)===String(id));
