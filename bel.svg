@@ -1,35 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" role="img" aria-label="Bel, abelhinha da Giirassol Flores">
-  <defs>
-    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe98b"/><stop offset="1" stop-color="#f6bd36"/></linearGradient>
-    <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffefa" stop-opacity=".96"/><stop offset="1" stop-color="#f4e7ce" stop-opacity=".78"/></linearGradient>
-  </defs>
-  <style>
-    .wing{transform-box:fill-box;transform-origin:80% 85%;animation:flap .22s ease-in-out infinite alternate}
-    .wing.back{animation-delay:-.11s}
-    @keyframes flap{from{transform:rotate(-13deg) scaleY(.86)}to{transform:rotate(17deg) scaleY(1.05)}}
-    @media(prefers-reduced-motion:reduce){.wing{animation:none}}
-  </style>
-  <g stroke="#b98755" stroke-width="2.4" stroke-linejoin="round">
-    <path class="wing back" d="M76 59C53 12 13 24 26 61c8 22 33 27 53 15Z" fill="url(#wing)"/>
-    <path class="wing" d="M88 57C83 10 125 8 130 42c3 20-15 31-39 31Z" fill="url(#wing)"/>
-  </g>
-  <g fill="none" stroke="#d8bd95" stroke-width="1.5" opacity=".9">
-    <path d="M30 39c17 8 29 19 44 34M38 61c13 1 25 3 38 11M93 30c12 8 22 18 30 29M99 54c11-1 19-2 28-1"/>
-  </g>
-  <path d="M66 44c-7-20-4-30 2-35M83 41c8-19 17-24 25-22" fill="none" stroke="#70401e" stroke-width="4.5" stroke-linecap="round"/>
-  <ellipse cx="82" cy="84" rx="43" ry="30" transform="rotate(-13 82 84)" fill="url(#body)" stroke="#70401e" stroke-width="4"/>
-  <path d="M54 63c7 7 11 20 10 34M82 57c9 12 13 30 10 48" fill="none" stroke="#70401e" stroke-width="12" stroke-linecap="round"/>
-  <path d="M45 100c-6 8-12 11-18 10 7-10 12-16 18-18M101 108c-1 10 2 15 8 17 2-10 0-16-4-21" fill="#70401e"/>
-  <ellipse cx="115" cy="69" rx="31" ry="29" fill="url(#body)" stroke="#70401e" stroke-width="4"/>
-  <path d="M105 69q5-8 10 0M124 68q5-8 10 0" fill="none" stroke="#59351f" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M112 79q8 8 16-1" fill="none" stroke="#59351f" stroke-width="3" stroke-linecap="round"/>
-  <ellipse cx="101" cy="79" rx="5" ry="3.5" fill="#ef9b78" opacity=".8"/><ellipse cx="139" cy="78" rx="5" ry="3.5" fill="#ef9b78" opacity=".8"/>
-  <g transform="translate(91 39)" stroke="#a96a13" stroke-width="2">
-    <g fill="#ffd45d">
-      <ellipse cx="0" cy="-11" rx="5" ry="9"/><ellipse cx="10" cy="-6" rx="5" ry="9" transform="rotate(55 10 -6)"/>
-      <ellipse cx="10" cy="6" rx="5" ry="9" transform="rotate(110 10 6)"/><ellipse cx="-1" cy="11" rx="5" ry="9" transform="rotate(175 -1 11)"/>
-      <ellipse cx="-11" cy="5" rx="5" ry="9" transform="rotate(235 -11 5)"/><ellipse cx="-10" cy="-6" rx="5" ry="9" transform="rotate(300 -10 -6)"/>
-    </g>
-    <circle r="5.5" fill="#8b5426"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 190" role="img" aria-label="Bel, abelhinha da Giirassol Flores">
+<defs>
+ <linearGradient id="honey" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#fff08b"/><stop offset=".55" stop-color="#ffd34e"/><stop offset="1" stop-color="#f4a928"/></linearGradient>
+ <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".98"/><stop offset="1" stop-color="#f4e6c9" stop-opacity=".7"/></linearGradient>
+ <linearGradient id="petal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe66c"/><stop offset="1" stop-color="#f5a914"/></linearGradient>
+ <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5"/></filter>
+</defs>
+<style>
+ .wing{transform-box:fill-box;transform-origin:80% 88%;animation:flap .16s ease-in-out infinite alternate}
+ .wing.two{animation-delay:-.08s}
+ @keyframes flap{from{transform:rotate(-18deg) scaleY(.84)}to{transform:rotate(20deg) scaleY(1.08)}}
+ @media(prefers-reduced-motion:reduce){.wing{animation:none}}
+</style>
+<!-- asas delicadas -->
+<g stroke="#d9b985" stroke-width="2.8" stroke-linejoin="round">
+ <path class="wing two" d="M104 79C54 17 10 47 40 91c16 23 43 22 69 7Z" fill="url(#wing)"/>
+ <path class="wing" d="M117 74C105 14 159 4 176 43c10 24-10 45-51 53Z" fill="url(#wing)"/>
+</g>
+<g fill="none" stroke="#ead7b8" stroke-width="1.8" opacity=".9">
+ <path d="M34 65c24 7 48 22 68 34M42 88c20-1 38 2 56 10M132 31c16 11 29 25 39 43M135 62c17-5 29-6 42-3"/>
+</g>
+<!-- anteninhas -->
+<g fill="none" stroke="#70401e" stroke-width="6" stroke-linecap="round">
+ <path d="M143 58c-3-22 1-34 14-43M166 57c9-19 20-25 33-22"/>
+</g>
+<g fill="#70401e"><circle cx="157" cy="14" r="7"/><circle cx="200" cy="35" r="7"/></g>
+<!-- corpinho -->
+<path d="M55 112c-15 12-24 17-35 14 7-13 17-23 31-27" fill="#70401e"/>
+<ellipse cx="99" cy="119" rx="62" ry="43" transform="rotate(-15 99 119)" fill="url(#honey)" stroke="#70401e" stroke-width="6"/>
+<path d="M60 91c12 11 17 28 14 53M91 80c16 17 21 43 15 73" fill="none" stroke="#70401e" stroke-width="16" stroke-linecap="round"/>
+<path d="M83 154c-2 11 1 18 9 21 7-8 9-16 6-24M122 150c2 11 8 16 16 16 3-10 0-18-7-24" fill="#70401e"/>
+<!-- cabeça -->
+<ellipse cx="155" cy="91" rx="48" ry="43" transform="rotate(-8 155 91)" fill="url(#honey)" stroke="#70401e" stroke-width="6"/>
+<!-- olhos e sorriso -->
+<path d="M132 89q8-14 17 0M165 85q9-14 17 0" fill="none" stroke="#55331f" stroke-width="5" stroke-linecap="round"/>
+<path d="M146 105q12 13 25-1" fill="none" stroke="#55331f" stroke-width="4.5" stroke-linecap="round"/>
+<ellipse cx="124" cy="105" rx="9" ry="6" fill="#ef987d" opacity=".78"/><ellipse cx="185" cy="101" rx="9" ry="6" fill="#ef987d" opacity=".78"/>
+<!-- flor de girassol no topo da cabeça -->
+<g transform="translate(116 54)" stroke="#a96812" stroke-width="2.6">
+ <g fill="url(#petal)">
+  <ellipse cy="-17" rx="8" ry="14"/><ellipse cx="14" cy="-10" rx="8" ry="14" transform="rotate(55 14 -10)"/>
+  <ellipse cx="17" cy="7" rx="8" ry="14" transform="rotate(110 17 7)"/><ellipse cy="17" rx="8" ry="14" transform="rotate(180 0 17)"/>
+  <ellipse cx="-16" cy="8" rx="8" ry="14" transform="rotate(235 -16 8)"/><ellipse cx="-14" cy="-10" rx="8" ry="14" transform="rotate(300 -14 -10)"/>
+ </g>
+ <circle r="9" fill="#8b4e1f" stroke="#70401e"/>
+ <circle cx="-3" cy="-3" r="2" fill="#d99a37" stroke="none"/>
+</g>
+<!-- folhinha -->
+<path d="M101 59c-18-17-29-9-29-9 7 17 19 21 29 9Z" fill="#71964b" stroke="#476d37" stroke-width="3"/>
 </svg>
