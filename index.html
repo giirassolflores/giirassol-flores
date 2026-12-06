@@ -1937,7 +1937,7 @@ function renderPromotions(term){
       <div class="promotion-card-body">
         <div class="promotion-card-name">${escapeProductText(p.name)}</div>
         <div class="promotion-prices"><span class="old-price">${money(p.price)}</span><span class="sale-tag">PROMOÇÃO</span><br><b>${money(p.promo_price)}</b></div>
-        ${isProductUnavailable(p)?'<div class="unavailable-label">Indisponível no momento</div>':`${p.stock_quantity!==null&&p.stock_quantity!==undefined&&Number(p.stock_quantity)<=3?'<div class="stock-warning">Últimas '+Number(p.stock_quantity)+' unidade(s)':''}<button class="add" onclick="add(${p.id},this)">Adicionar ao carrinho</button>`}
+        ${isProductUnavailable(p)?'<div class="unavailable-label">Indisponível no momento</div>':`${p.stock_quantity!==null&&p.stock_quantity!==undefined&&Number(p.stock_quantity)<=3?'<div class="stock-warning">Últimas '+Number(p.stock_quantity)+' unidade(s)</div>':''}<button class="add" onclick="add(${p.id},this)">Adicionar ao carrinho</button>`}
         <button class="product-share" type="button" onclick="shareProduct(${p.id})" aria-label="Compartilhar ${escapeProductText(p.name)} pelo WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>Compartilhar</button>
       </div>
     </article>
