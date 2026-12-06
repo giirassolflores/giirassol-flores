@@ -1852,7 +1852,7 @@ function getCartPricing(){
   const flowerCount=entries.filter(x=>x.p.category==='Flores'||x.p.category==='Flores especiais').reduce((sum,x)=>sum+x.q,0);
   const specialFlowerCount=entries.filter(x=>x.p.category==='Flores especiais').reduce((sum,x)=>sum+x.q,0);
   const flowerTotal=getBouquetPriceByQuantity(flowerCount);
-  const specialFlowerSurcharge=specialFlowerCount*4;
+  const specialFlowerSurcharge=specialFlowerCount*5;
   const categoryTotals={};
   ['Flores','Flores especiais','Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{
     const selected=entries.filter(x=>x.p.category===category);
@@ -2095,7 +2095,7 @@ function renderCart() {
     rows.push('<div class="cart-summary-row"><span>Flores ('+pricing.flowerCount+' unidade(s))</span><strong>'+money(pricing.flowerTotal)+'</strong></div>');
   }
   if(pricing.specialFlowerSurcharge){
-    rows.push('<div class="cart-summary-row cart-summary-detail"><span>Adicional de flores especiais ('+pricing.specialFlowerCount+' × R$ 4,00)</span><strong>'+money(pricing.specialFlowerSurcharge)+'</strong></div>');
+    rows.push('<div class="cart-summary-row cart-summary-detail"><span>Adicional de flores especiais ('+pricing.specialFlowerCount+' × R$ 5,00)</span><strong>'+money(pricing.specialFlowerSurcharge)+'</strong></div>');
   }
   ['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{
     if(ct[category].count)rows.push('<div class="cart-summary-row"><span>'+category+' ('+ct[category].count+' un.)</span><strong>'+money(ct[category].total)+'</strong></div>');
@@ -2106,7 +2106,7 @@ function renderCart() {
     (rows.length?rows.join(''):'<p class="cart-summary-empty">Adicione produtos para ver os valores.</p>')+
     couponLine+
     '<div class="cart-summary-total"><span>'+ (discount?'Total com desconto':'Subtotal do pedido') +'</span><strong>'+money(total-discount)+'</strong></div>'+
-    '<div class="cart-summary-foot">Flores: valor conforme a tabela de tamanhos do buquê (1 a 50 flores); acima de 50, + R$ 11,00 por flor. Flores especiais: + R$ 4,00 por unidade.</div></div>';
+    '<div class="cart-summary-foot">Flores: valor conforme a tabela de tamanhos do buquê (1 a 50 flores); acima de 50, + R$ 11,00 por flor. Flores especiais: + R$ 5,00 por unidade.</div></div>';
 }
 
 
@@ -2208,7 +2208,7 @@ function checkout() {
   if(ct['Flores'].count)lines.push('','\u{1F339} *FLORES:* '+ct['Flores'].count+' unidade(s)');
   if(ct['Flores especiais'].count)lines.push('','\u{1F490} *FLORES ESPECIAIS:* '+ct['Flores especiais'].count+' unidade(s)');
   if(pricing.flowerCount)lines.push('\u{1F4B0} *Valor calculado das flores:* '+money(pricing.flowerTotal));
-  if(pricing.specialFlowerSurcharge)lines.push('*Acréscimo de flores especiais ('+pricing.specialFlowerCount+' × R$ 4,00):* '+money(pricing.specialFlowerSurcharge));
+  if(pricing.specialFlowerSurcharge)lines.push('*Acréscimo de flores especiais ('+pricing.specialFlowerCount+' × R$ 5,00):* '+money(pricing.specialFlowerSurcharge));
   ['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{if(ct[category].count){const emoji=category==='Buquês'?'\u{1F490}':category==='Adicionais'?'\u{1F380}':category==='Pelúcias'?'\u{1F9F8}':category==='Vasinhos 🪴'?'\u{1FAB4}':'\u{1F5DD}';lines.push('',''+emoji+' *'+category.toUpperCase()+':* '+money(ct[category].total));}});
   lines.push('','\u{1F4B0} *Total parcial:* '+money(total-couponDiscount)+(couponDiscount?' (valor antes do desconto: '+money(total)+')':''));
   const orderNotes=(document.getElementById('notes').value||'').trim();
