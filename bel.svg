@@ -1,50 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 190" role="img" aria-label="Bel, abelhinha da Giirassol Flores">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 190" role="img" aria-label="Bel, a abelhinha da Giirassol Flores">
 <defs>
- <linearGradient id="honey" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#fff08b"/><stop offset=".55" stop-color="#ffd34e"/><stop offset="1" stop-color="#f4a928"/></linearGradient>
- <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".98"/><stop offset="1" stop-color="#f4e6c9" stop-opacity=".7"/></linearGradient>
- <linearGradient id="petal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe66c"/><stop offset="1" stop-color="#f5a914"/></linearGradient>
- <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5"/></filter>
+ <linearGradient id="yellow" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#ffe98a"/><stop offset=".58" stop-color="#ffd34d"/><stop offset="1" stop-color="#f6ad2d"/></linearGradient>
+ <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf8" stop-opacity=".96"/><stop offset="1" stop-color="#f3e5d2" stop-opacity=".78"/></linearGradient>
 </defs>
 <style>
- .wing{transform-box:fill-box;transform-origin:80% 88%;animation:flap .16s ease-in-out infinite alternate}
- .wing.two{animation-delay:-.08s}
- @keyframes flap{from{transform:rotate(-18deg) scaleY(.84)}to{transform:rotate(20deg) scaleY(1.08)}}
+ .wing{transform-box:fill-box;transform-origin:85% 90%;animation:belWing .18s ease-in-out infinite alternate}
+ @keyframes belWing{from{transform:rotate(-12deg) scaleY(.94)}to{transform:rotate(13deg) scaleY(1.04)}}
  @media(prefers-reduced-motion:reduce){.wing{animation:none}}
 </style>
-<!-- asas delicadas -->
-<g stroke="#d9b985" stroke-width="2.8" stroke-linejoin="round">
- <path class="wing two" d="M104 79C54 17 10 47 40 91c16 23 43 22 69 7Z" fill="url(#wing)"/>
- <path class="wing" d="M117 74C105 14 159 4 176 43c10 24-10 45-51 53Z" fill="url(#wing)"/>
+<!-- Asa única, grande e translúcida, como no GIF -->
+<path class="wing" d="M111 86C72 37 22 48 27 82c4 30 44 45 88 29Z" fill="url(#wing)" stroke="#b99778" stroke-width="4"/>
+<path d="M34 72c27 3 54 17 78 36M40 90c25-3 48 4 69 16" fill="none" stroke="#e6d7c6" stroke-width="3" opacity=".8"/>
+<!-- antenas -->
+<g fill="none" stroke="#693510" stroke-width="8" stroke-linecap="round">
+ <path d="M151 59c-7-29-2-41 14-47M181 58c11-25 24-31 39-26"/>
 </g>
-<g fill="none" stroke="#ead7b8" stroke-width="1.8" opacity=".9">
- <path d="M34 65c24 7 48 22 68 34M42 88c20-1 38 2 56 10M132 31c16 11 29 25 39 43M135 62c17-5 29-6 42-3"/>
-</g>
-<!-- anteninhas -->
-<g fill="none" stroke="#70401e" stroke-width="6" stroke-linecap="round">
- <path d="M143 58c-3-22 1-34 14-43M166 57c9-19 20-25 33-22"/>
-</g>
-<g fill="#70401e"><circle cx="157" cy="14" r="7"/><circle cx="200" cy="35" r="7"/></g>
-<!-- corpinho -->
-<path d="M55 112c-15 12-24 17-35 14 7-13 17-23 31-27" fill="#70401e"/>
-<ellipse cx="99" cy="119" rx="62" ry="43" transform="rotate(-15 99 119)" fill="url(#honey)" stroke="#70401e" stroke-width="6"/>
-<path d="M60 91c12 11 17 28 14 53M91 80c16 17 21 43 15 73" fill="none" stroke="#70401e" stroke-width="16" stroke-linecap="round"/>
-<path d="M83 154c-2 11 1 18 9 21 7-8 9-16 6-24M122 150c2 11 8 16 16 16 3-10 0-18-7-24" fill="#70401e"/>
+<!-- corpo listrado -->
+<path d="M62 112c-14 9-23 15-34 12 7-12 18-20 32-25" fill="#693510"/>
+<ellipse cx="106" cy="125" rx="62" ry="39" transform="rotate(-13 106 125)" fill="url(#yellow)" stroke="#693510" stroke-width="7"/>
+<path d="M66 96c12 12 17 29 13 54M101 88c15 18 20 42 13 70" fill="none" stroke="#693510" stroke-width="17" stroke-linecap="round"/>
+<path d="M91 157c-3 10 0 16 8 20 7-7 9-14 7-23M129 151c2 10 7 15 15 15 3-9 1-16-6-23" fill="#693510"/>
 <!-- cabeça -->
-<ellipse cx="155" cy="91" rx="48" ry="43" transform="rotate(-8 155 91)" fill="url(#honey)" stroke="#70401e" stroke-width="6"/>
-<!-- olhos e sorriso -->
-<path d="M132 89q8-14 17 0M165 85q9-14 17 0" fill="none" stroke="#55331f" stroke-width="5" stroke-linecap="round"/>
-<path d="M146 105q12 13 25-1" fill="none" stroke="#55331f" stroke-width="4.5" stroke-linecap="round"/>
-<ellipse cx="124" cy="105" rx="9" ry="6" fill="#ef987d" opacity=".78"/><ellipse cx="185" cy="101" rx="9" ry="6" fill="#ef987d" opacity=".78"/>
-<!-- flor de girassol no topo da cabeça -->
-<g transform="translate(116 54)" stroke="#a96812" stroke-width="2.6">
- <g fill="url(#petal)">
-  <ellipse cy="-17" rx="8" ry="14"/><ellipse cx="14" cy="-10" rx="8" ry="14" transform="rotate(55 14 -10)"/>
-  <ellipse cx="17" cy="7" rx="8" ry="14" transform="rotate(110 17 7)"/><ellipse cy="17" rx="8" ry="14" transform="rotate(180 0 17)"/>
-  <ellipse cx="-16" cy="8" rx="8" ry="14" transform="rotate(235 -16 8)"/><ellipse cx="-14" cy="-10" rx="8" ry="14" transform="rotate(300 -14 -10)"/>
- </g>
- <circle r="9" fill="#8b4e1f" stroke="#70401e"/>
- <circle cx="-3" cy="-3" r="2" fill="#d99a37" stroke="none"/>
+<ellipse cx="166" cy="93" rx="49" ry="43" transform="rotate(-8 166 93)" fill="url(#yellow)" stroke="#693510" stroke-width="7"/>
+<!-- carinha -->
+<path d="M144 91q8-15 17 0M178 87q9-15 18 0" fill="none" stroke="#512c18" stroke-width="5" stroke-linecap="round"/>
+<path d="M157 108q12 12 25-1" fill="none" stroke="#512c18" stroke-width="4.5" stroke-linecap="round"/>
+<circle cx="136" cy="108" r="8" fill="#f29a77" opacity=".85"/><circle cx="200" cy="103" r="8" fill="#f29a77" opacity=".85"/>
+<!-- girassol no topo -->
+<g transform="translate(124 58)" stroke="#9b5c16" stroke-width="3">
+ <g fill="#ffcf35">
+  <ellipse cy="-17" rx="8" ry="13"/><ellipse cx="14" cy="-10" rx="8" ry="13" transform="rotate(55 14 -10)"/>
+  <ellipse cx="17" cy="7" rx="8" ry="13" transform="rotate(110 17 7)"/><ellipse cy="17" rx="8" ry="13"/>
+  <ellipse cx="-16" cy="8" rx="8" ry="13" transform="rotate(235 -16 8)"/><ellipse cx="-14" cy="-10" rx="8" ry="13" transform="rotate(300 -14 -10)"/>
+ </g><circle r="9" fill="#8b4c1b" stroke="#693510"/>
 </g>
-<!-- folhinha -->
-<path d="M101 59c-18-17-29-9-29-9 7 17 19 21 29 9Z" fill="#71964b" stroke="#476d37" stroke-width="3"/>
+<path d="M109 64c-16-14-26-8-29-6 6 16 19 20 29 6Z" fill="#78984b" stroke="#4d7138" stroke-width="3"/>
 </svg>
