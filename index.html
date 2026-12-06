@@ -1456,6 +1456,10 @@ main.wrap#catalogArea{
   <section class="carousel-wrap"><div class="shortcuts" id="shortcuts"></div><button class="carousel-arrow prev" id="carouselPrev" aria-label="Fotos anteriores">‹</button><button class="carousel-arrow next" id="carouselNext" aria-label="Próximas fotos">›</button></section>
   <img id="decorInspirationBottom" class="inspiration-bottom-decor" alt="" aria-hidden="true">
 </section>
+<section class="promotions-section" id="promotionsSection" aria-label="Promoções do mês" hidden>
+  <h2 class="promotions-heading">Promoções do mês <span>OFERTAS</span></h2>
+  <div class="promotions-grid" id="promotionsGrid"></div>
+</section>
 <section class="featured-section" id="featuredSection" aria-label="Produtos em destaque" hidden>
   <div class="featured-heading"><h2>Produtos em destaque <b aria-hidden="true">✦</b></h2><p>Seleção especial da Giirassol Flores.</p></div>
   <div class="featured-grid" id="featuredGrid"></div>
@@ -1909,25 +1913,35 @@ document.addEventListener('click',function(e){const button=e.target.closest&&e.t
 function renderPromotions(term){
   const section=document.getElementById('promotionsSection');
   const grid=document.getElementById('promotionsGrid');
-  if(section){section.hidden=true;section.classList.remove('visible');}
-  if(grid)grid.innerHTML='';
-  return;
   if(!section||!grid)return;
   const query=String(term||'').trim().toLocaleLowerCase('pt-BR');
-  const offers=products.filter(p=>p.promo_active===true&&p.promo_price!==null&&p.promo_price!==''&&p.promo_price!==undefined&&Number.isFinite(Number(p.promo_price))&&Number(p.promo_price)>=0&&(!query||[p.name,p.category].filter(Boolean).join(' ').toLocaleLowerCase('pt-BR').includes(query)));
-  if(favoritesOnly||!offers.length){section.classList.remove("visible");grid.innerHTML="";return;}
-  section.classList.add("visible");
+  const offers=products.filter(p=>
+    p.active!==false&&
+    p.promo_active===true&&
+    p.promo_price!==null&&p.promo_price!==''&&p.promo_price!==undefined&&
+    Number.isFinite(Number(p.promo_price))&&Number(p.promo_price)>=0&&
+    (p.price!==null&&p.price!==''&&p.price!==undefined)&&
+    (!query||[p.name,p.category].filter(Boolean).join(' ').toLocaleLowerCase('pt-BR').includes(query))
+  );
+  if(favoritesOnly||!offers.length){
+    section.hidden=true;
+    section.classList.remove('visible');
+    grid.innerHTML='';
+    return;
+  }
+  section.hidden=false;
+  section.classList.add('visible');
   grid.innerHTML=offers.map(p=>`
     <article class="promotion-card">
       ${p.image?`<img src="${escapeProductText(resolveProductImage(p.image))}" alt="${escapeProductText(p.name)}" loading="lazy">`:`<div class="noimage">Foto a adicionar</div>`}
       <div class="promotion-card-body">
         <div class="promotion-card-name">${escapeProductText(p.name)}</div>
         <div class="promotion-prices"><span class="old-price">${money(p.price)}</span><span class="sale-tag">PROMOÇÃO</span><br><b>${money(p.promo_price)}</b></div>
-        ${isProductUnavailable(p)?'<div class="unavailable-label">Indisponível no momento</div>':`${p.stock_quantity!==null&&p.stock_quantity!==undefined&&Number(p.stock_quantity)<=3?'<div class="stock-warning">Últimas '+Number(p.stock_quantity)+' unidade(s)</div>':''}<button class="add" onclick="add(${p.id},this)">Adicionar ao carrinho</button>`}
+        ${isProductUnavailable(p)?'<div class="unavailable-label">Indisponível no momento</div>':`${p.stock_quantity!==null&&p.stock_quantity!==undefined&&Number(p.stock_quantity)<=3?'<div class="stock-warning">Últimas '+Number(p.stock_quantity)+' unidade(s)':''}<button class="add" onclick="add(${p.id},this)">Adicionar ao carrinho</button>`}
         <button class="product-share" type="button" onclick="shareProduct(${p.id})" aria-label="Compartilhar ${escapeProductText(p.name)} pelo WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>Compartilhar</button>
       </div>
     </article>
-  `).join("");
+  `).join('');
 }
 function renderFeaturedProducts(term){
   const section=document.getElementById('featuredSection'),grid=document.getElementById('featuredGrid');
