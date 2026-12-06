@@ -2104,7 +2104,7 @@ function belCelebrate(button){
  ];
  belFly(points,3900,fromRight);
 }
-function add(id,button){const product=products.find(p=>String(p.id)===String(id));if(!product||product.available===false){alert('Este produto está indisponível no momento.');return;}if(product.stock_quantity!==null&&product.stock_quantity!==undefined&&(cart[id]||0)>=Number(product.stock_quantity)){alert('Não há mais unidades disponíveis desse produto no estoque.');return;}cart[id]=(cart[id]||0)+1;persist();renderCart();const cartButton=document.querySelector('.carttoggle');if(cartButton){cartButton.classList.remove('bump');void cartButton.offsetWidth;cartButton.classList.add('bump');}belCelebrate(button||document.querySelector('.product-dialog-add')||document.querySelector('.carttoggle'));}
+function add(id,button){const product=products.find(p=>String(p.id)===String(id));if(!product||product.available===false){alert('Este produto está indisponível no momento.');return;}if(product.stock_quantity!==null&&product.stock_quantity!==undefined&&(cart[id]||0)>=Number(product.stock_quantity)){alert('Não há mais unidades disponíveis desse produto no estoque.');return;}const belRect=button&&button.getBoundingClientRect?button.getBoundingClientRect():null;cart[id]=(cart[id]||0)+1;persist();renderCart();const cartButton=document.querySelector('.carttoggle');if(cartButton){cartButton.classList.remove('bump');void cartButton.offsetWidth;cartButton.classList.add('bump');}const belTarget=belRect?{getBoundingClientRect:()=>belRect}:(document.querySelector('.product-dialog-add')||document.querySelector('.carttoggle'));belCelebrate(belTarget);}
 
 function change(id,d) {
   const product=products.find(p=>String(p.id)===String(id));
