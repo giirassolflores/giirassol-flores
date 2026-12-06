@@ -2042,7 +2042,7 @@ function closeProductDetails(){const dialog=document.getElementById('productDial
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeProductDetails()});
 
 function belFly(points,duration=4400,fromRight=false){
- const layer=document.getElementById('belFlightLayer'),bee=document.getElementById('belFlightBee'),trail=document.getElementById('belTrailPath'),svg=document.getElementById('belFlightTrail');
+ const layer=document.getElementById('belFlightLayer'),bee=document.getElementById('belFlightBee'),svg=document.getElementById('belFlightTrail');let trail=document.getElementById('belTrailPath');
  if(!layer||!bee||!trail||!svg||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  layer.hidden=false;svg.setAttribute('viewBox','0 0 '+window.innerWidth+' '+window.innerHeight);
  trail.setAttribute('d','');trail.style.opacity='1';
