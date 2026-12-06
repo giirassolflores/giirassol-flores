@@ -2045,16 +2045,27 @@ function belFly(points,duration=1650){
  const layer=document.getElementById('belFlightLayer'),bee=document.getElementById('belFlightBee'),trail=document.getElementById('belTrailPath'),svg=document.getElementById('belFlightTrail');
  if(!layer||!bee||!trail||!svg||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const w=window.innerWidth,h=window.innerHeight;
- layer.hidden=false;svg.setAttribute('viewBox','0 0 '+w+' '+h);
- const start=points[0],end=points[points.length-1];
- const d='M '+points.map((p,i)=>(i?'L ':'')+Math.round(p.x)+' '+Math.round(p.y)).join(' ');
- trail.setAttribute('d',d);
- bee.style.width=window.innerWidth<=700?'43px':'52px';
+ layer.hidden=false;svg.setAttribute('viewBox','0 0 '+w+' '+h);trail.setAttribute('d','');
+ svg.querySelectorAll('circle').forEach(dot=>dot.remove());
  const keyframes=points.map((p,i)=>({transform:'translate3d('+Math.round(p.x)+'px,'+Math.round(p.y)+'px,0) rotate('+(i===0?-12:i===points.length-1?12:(i%2?7:-6))+'deg)'}));
- bee.animate(keyframes,{duration,easing:'ease-in-out',fill:'forwards'});
- trail.animate([{opacity:.95,strokeDashoffset:0},{opacity:.82,strokeDashoffset:-28,offset:.55},{opacity:0,strokeDashoffset:-70}],{duration,easing:'linear',fill:'forwards'});
+ bee.style.width=window.innerWidth<=700?'43px':'52px';
+ const motion=bee.animate(keyframes,{duration,easing:'ease-in-out',fill:'forwards'});
+ const started=performance.now();let lastDot=0;
+ function leaveDots(now){
+  if(layer.hidden)return;
+  if(now-lastDot>42){
+   const rect=bee.getBoundingClientRect();
+   const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+   dot.setAttribute('cx',String(rect.left+rect.width*.35));dot.setAttribute('cy',String(rect.top+rect.height*.58));dot.setAttribute('r','2.1');
+   dot.setAttribute('fill','#754018');dot.setAttribute('opacity','.88');svg.appendChild(dot);
+   dot.animate([{opacity:.88,r:2.1},{opacity:0,r:1.1}],{duration:620,easing:'ease-out',fill:'forwards'});
+   lastDot=now;
+  }
+  if(now-started<duration)requestAnimationFrame(leaveDots);
+ }
+ requestAnimationFrame(leaveDots);
  window.clearTimeout(window.gfBelHideTimer);
- window.gfBelHideTimer=window.setTimeout(()=>{layer.hidden=true;bee.getAnimations().forEach(a=>a.cancel());trail.getAnimations().forEach(a=>a.cancel());},duration+80);
+ window.gfBelHideTimer=window.setTimeout(()=>{layer.hidden=true;motion.cancel();svg.querySelectorAll('circle').forEach(dot=>dot.remove());},duration+720);
 }
 function belOnScroll(){
  if(window.gfBelScrollShown||window.scrollY<70)return;
@@ -2083,7 +2094,7 @@ function belCelebrate(button){
   {x:fromRight?-65:w+65,y:target.bottom+8}
  ],1750);
 }
-function add(id,button){const product=products.find(p=>String(p.id)===String(id));if(!product||product.available===false){alert('Este produto está indisponível no momento.');return;}if(product.stock_quantity!==null&&product.stock_quantity!==undefined&&(cart[id]||0)>=Number(product.stock_quantity)){alert('Não há mais unidades disponíveis desse produto no estoque.');return;}cart[id]=(cart[id]||0)+1;persist();renderCart();const cartButton=document.querySelector('.carttoggle');if(cartButton){cartButton.classList.remove('bump');void cartButton.offsetWidth;cartButton.classList.add('bump');}belCelebrate(button||document.querySelector('.carttoggle'));}
+function add(id,button){const product=products.find(p=>String(p.id)===String(id));if(!product||product.available===false){alert('Este produto está indisponível no momento.');return;}if(product.stock_quantity!==null&&product.stock_quantity!==undefined&&(cart[id]||0)>=Number(product.stock_quantity)){alert('Não há mais unidades disponíveis desse produto no estoque.');return;}cart[id]=(cart[id]||0)+1;persist();renderCart();const cartButton=document.querySelector('.carttoggle');if(cartButton){cartButton.classList.remove('bump');void cartButton.offsetWidth;cartButton.classList.add('bump');}belCelebrate(button||document.querySelector('.product-dialog-add')||document.querySelector('.carttoggle'));}
 
 function change(id,d) {
   const product=products.find(p=>String(p.id)===String(id));
