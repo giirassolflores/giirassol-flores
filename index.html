@@ -2098,7 +2098,7 @@ function renderCart() {
   const ct=pricing.categoryTotals;
   const rows=[];
   if(pricing.flowerCount){
-    rows.push('<div class="cart-summary-row"><span>Flores ('+pricing.flowerCount+' unidade(s))</span><strong>'+money(pricing.flowerTotal+pricing.specialFlowerSurcharge)+'</strong></div>');
+    rows.push('<div class="cart-summary-row"><span>Flores — '+pricing.flowerCount+' '+(pricing.flowerCount===1?'unidade':'unidades')+'</span><strong>'+money(pricing.flowerTotal+pricing.specialFlowerSurcharge)+'</strong></div>');
   }
   ['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{
     if(ct[category].count)rows.push('<div class="cart-summary-row"><span>'+category+' ('+ct[category].count+' un.)</span><strong>'+money(ct[category].total)+'</strong></div>');
