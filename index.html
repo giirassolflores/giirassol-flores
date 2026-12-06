@@ -1413,45 +1413,20 @@ main.wrap#catalogArea{
 
 
 <style id="gf-bel-mascot">
-/* Bel, a abelhinha da Giirassol Flores */
-#belMascot{
-  position:fixed;
-  z-index:9;
-  top:clamp(118px,24vh,250px);
-  left:0;
-  width:clamp(48px,5.2vw,68px);
-  height:auto;
-  display:block;
-  object-fit:contain;
-  pointer-events:none;
-  user-select:none;
-  opacity:0;
-  filter:drop-shadow(0 3px 5px #6b461b24);
-  animation:belFlight 17s ease-in-out infinite;
-  will-change:transform,opacity;
-}
-@keyframes belFlight{
-  0%{opacity:0;transform:translate3d(-110px,10px,0) rotate(-8deg) scale(.88)}
-  5%{opacity:.96}
-  20%{transform:translate3d(18vw,-26px,0) rotate(4deg) scale(1)}
-  38%{transform:translate3d(37vw,17px,0) rotate(8deg) scale(.98)}
-  56%{transform:translate3d(56vw,-24px,0) rotate(-5deg) scale(1)}
-  74%{transform:translate3d(75vw,13px,0) rotate(5deg) scale(.96)}
-  94%{opacity:.96}
-  100%{opacity:0;transform:translate3d(calc(100vw + 110px),-8px,0) rotate(7deg) scale(.9)}
-}
-@media(max-width:700px){
-  #belMascot{top:22vh;width:62px;animation-duration:20s}
-}
-@media(prefers-reduced-motion:reduce){
-  #belMascot{animation:none;opacity:.9;top:auto;left:auto;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));width:44px;transform:none}
-}
+/* Bel só entra em cena quando a pessoa navega ou adiciona um produto */
+#belFlightLayer{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden;contain:layout paint}
+#belFlightLayer[hidden]{display:none}
+#belFlightTrail{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#belFlightTrail path{fill:none;stroke:#754018;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:4 9;opacity:.9}
+#belFlightBee{position:absolute;left:0;top:0;width:clamp(42px,5vw,54px);height:auto;object-fit:contain;filter:drop-shadow(0 2px 2px #70401e20);will-change:transform;transform-origin:center}
+@media(max-width:700px){#belFlightBee{width:43px}}
+@media(prefers-reduced-motion:reduce){#belFlightLayer{display:none!important}}
 </style>
 
 </head>
 
 <body>
-<img id="belMascot" src="bel.svg" alt="" aria-hidden="true" decoding="async" fetchpriority="low">
+<div id="belFlightLayer" hidden aria-hidden="true"><svg id="belFlightTrail" xmlns="http://www.w3.org/2000/svg"><path id="belTrailPath" d=""/></svg><img id="belFlightBee" src="bel.svg" alt="" decoding="async"></div>
 
 <header class="brand-header">
   <img class="header-decor decor-left" id="decorHeaderLeft" alt="" aria-hidden="true">
@@ -2066,7 +2041,49 @@ function openProductDetails(id){
 function closeProductDetails(){const dialog=document.getElementById('productDialog');if(!dialog)return;dialog.classList.remove('open');dialog.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeProductDetails()});
 
-function add(id,button){const product=products.find(p=>String(p.id)===String(id));if(!product||product.available===false){alert('Este produto está indisponível no momento.');return;}if(product.stock_quantity!==null&&product.stock_quantity!==undefined&&(cart[id]||0)>=Number(product.stock_quantity)){alert('Não há mais unidades disponíveis desse produto no estoque.');return;}cart[id]=(cart[id]||0)+1;persist();renderCart();const cartButton=document.querySelector('.carttoggle');if(cartButton){cartButton.classList.remove('bump');void cartButton.offsetWidth;cartButton.classList.add('bump');}const img=button&&button.closest('.product')&&button.closest('.product').querySelector('img');if(img&&cartButton){const a=img.getBoundingClientRect(),b=cartButton.getBoundingClientRect(),fly=img.cloneNode();fly.className='fly-photo';fly.style.left=a.left+'px';fly.style.top=a.top+'px';fly.style.width=Math.min(a.width,78)+'px';fly.style.height=Math.min(a.height,78)+'px';document.body.appendChild(fly);requestAnimationFrame(()=>{fly.style.transform='translate('+(b.left-a.left+b.width/2-a.width/2)+'px,'+(b.top-a.top+b.height/2-a.height/2)+'px) scale(.18) rotate(18deg)';fly.style.opacity='.25';});setTimeout(()=>fly.remove(),760);}}
+function belFly(points,duration=1650){
+ const layer=document.getElementById('belFlightLayer'),bee=document.getElementById('belFlightBee'),trail=document.getElementById('belTrailPath'),svg=document.getElementById('belFlightTrail');
+ if(!layer||!bee||!trail||!svg||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const w=window.innerWidth,h=window.innerHeight;
+ layer.hidden=false;svg.setAttribute('viewBox','0 0 '+w+' '+h);
+ const start=points[0],end=points[points.length-1];
+ const d='M '+points.map((p,i)=>(i?'L ':'')+Math.round(p.x)+' '+Math.round(p.y)).join(' ');
+ trail.setAttribute('d',d);
+ bee.style.width=window.innerWidth<=700?'43px':'52px';
+ const keyframes=points.map((p,i)=>({transform:'translate3d('+Math.round(p.x)+'px,'+Math.round(p.y)+'px,0) rotate('+(i===0?-12:i===points.length-1?12:(i%2?7:-6))+'deg)'}));
+ bee.animate(keyframes,{duration,easing:'ease-in-out',fill:'forwards'});
+ trail.animate([{opacity:.95,strokeDashoffset:0},{opacity:.82,strokeDashoffset:-28,offset:.55},{opacity:0,strokeDashoffset:-70}],{duration,easing:'linear',fill:'forwards'});
+ window.clearTimeout(window.gfBelHideTimer);
+ window.gfBelHideTimer=window.setTimeout(()=>{layer.hidden=true;bee.getAnimations().forEach(a=>a.cancel());trail.getAnimations().forEach(a=>a.cancel());},duration+80);
+}
+function belOnScroll(){
+ if(window.gfBelScrollShown||window.scrollY<70)return;
+ window.gfBelScrollShown=true;
+ const w=window.innerWidth,y=Math.max(115,Math.min(window.innerHeight*.52,window.innerHeight-170));
+ const fromRight=Math.random()>.5,dir=fromRight?-1:1;
+ const startX=fromRight?w+60:-65;
+ belFly([{x:startX,y:y+8},{x:startX+dir* w*.23,y:y-20},{x:startX+dir*w*.48,y:y+14},{x:startX+dir*w*.72,y:y-18},{x:fromRight?-65:w+65,y:y+4}],2100);
+ window.removeEventListener('scroll',belOnScroll);
+}
+window.addEventListener('scroll',belOnScroll,{passive:true});
+function belCelebrate(button){
+ const w=window.innerWidth,h=window.innerHeight;
+ const target=button&&button.getBoundingClientRect?button.getBoundingClientRect():document.querySelector('.carttoggle')?.getBoundingClientRect();
+ if(!target)return;
+ const cy=target.top+target.height/2,cx=target.left+target.width/2;
+ const fromRight=Math.random()>.5,dir=fromRight?-1:1;
+ const x0=fromRight?target.right+22:target.left-65;
+ const y0=cy+12;
+ belFly([
+  {x:x0,y:y0},
+  {x:cx+dir*24,y:target.top-34},
+  {x:cx-dir*18,y:target.top-45},
+  {x:cx-dir*35,y:cy-2},
+  {x:cx+dir*16,y:target.bottom+28},
+  {x:fromRight?-65:w+65,y:target.bottom+8}
+ ],1750);
+}
+function add(id,button){const product=products.find(p=>String(p.id)===String(id));if(!product||product.available===false){alert('Este produto está indisponível no momento.');return;}if(product.stock_quantity!==null&&product.stock_quantity!==undefined&&(cart[id]||0)>=Number(product.stock_quantity)){alert('Não há mais unidades disponíveis desse produto no estoque.');return;}cart[id]=(cart[id]||0)+1;persist();renderCart();const cartButton=document.querySelector('.carttoggle');if(cartButton){cartButton.classList.remove('bump');void cartButton.offsetWidth;cartButton.classList.add('bump');}belCelebrate(button||document.querySelector('.carttoggle'));}
 
 function change(id,d) {
   const product=products.find(p=>String(p.id)===String(id));
