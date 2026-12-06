@@ -1406,7 +1406,7 @@ main.wrap#catalogArea{
 .cart-summary-discount{color:#287344;font-weight:700}
 .cart-summary-total{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding-top:11px;border-top:2px solid #e4d5b9;font-size:16px;font-weight:800}
 .cart-summary-total strong{font-size:21px;color:#bd2828;white-space:nowrap}
-.cart-summary-foot{margin-top:10px;padding:9px 10px;background:#f4eddd;border-radius:9px;color:#75694f;font-size:11px;line-height:1.45}\n.cart-special-note{margin-top:10px;padding:10px 11px;background:#fff4d7;border:1px solid #ead9a8;border-radius:10px;color:#6b5730;font-size:12px;line-height:1.5}\n.cart-special-note strong{color:#9a5b16;font-weight:800}
+.cart-summary-foot{margin-top:10px;padding:9px 10px;background:#f4eddd;border-radius:9px;color:#75694f;font-size:11px;line-height:1.45}\n.cart-special-note{margin-top:14px;padding:12px 13px;background:#fff3d5;border:1px solid #ead9a8;border-radius:11px;color:#6b5730;font-size:12px;line-height:1.5}\n.cart-special-note-heading{display:flex;align-items:center;gap:7px;margin-bottom:6px;color:#805d21;font-size:12px;font-weight:700}\n.cart-special-note-heading svg{width:15px;height:15px;flex:none;stroke:#a87920}\n.cart-special-note strong{color:#9a5b16;font-weight:800}
 .cart-summary-empty{margin:4px 0;font-size:13px;color:#76684e}
 .cart-shipping-note{font-size:12px;line-height:1.5;margin:0 0 10px}
 </style>
@@ -2106,7 +2106,7 @@ function renderCart() {
     (rows.length?rows.join(''):'<p class="cart-summary-empty">Adicione produtos para ver os valores.</p>')+
     couponLine+
     '<div class="cart-summary-total"><span>'+ (discount?'Total com desconto':'Subtotal do pedido') +'</span><strong>'+money(total-discount)+'</strong></div>'+
-    '<div class="cart-special-note">As <strong>flores especiais</strong> possuem valores diferenciados em relação às <strong>flores tradicionais</strong>. Ao selecionar essas opções, o valor do seu buquê será ajustado automaticamente.</div></div>';
+    '<div class="cart-special-note"><div class="cart-special-note-heading"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Atenção</span></div>As <strong>flores especiais</strong> possuem valores diferenciados em relação às <strong>flores tradicionais</strong>. Ao selecioná-las, o valor do seu buquê será ajustado automaticamente.</div></div>';
 }
 
 
