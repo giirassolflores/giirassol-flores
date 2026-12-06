@@ -1411,9 +1411,47 @@ main.wrap#catalogArea{
 .cart-shipping-note{font-size:12px;line-height:1.5;margin:0 0 10px}
 </style>
 
+
+<style id="gf-bel-mascot">
+/* Bel, a abelhinha da Giirassol Flores */
+#belMascot{
+  position:fixed;
+  z-index:9;
+  top:clamp(118px,24vh,250px);
+  left:0;
+  width:clamp(48px,5.2vw,68px);
+  height:auto;
+  display:block;
+  object-fit:contain;
+  pointer-events:none;
+  user-select:none;
+  opacity:0;
+  filter:drop-shadow(0 3px 5px #6b461b24);
+  animation:belFlight 34s ease-in-out infinite;
+  will-change:transform,opacity;
+}
+@keyframes belFlight{
+  0%{opacity:0;transform:translate3d(-110px,10px,0) rotate(-8deg) scale(.88)}
+  5%{opacity:.96}
+  20%{transform:translate3d(18vw,-26px,0) rotate(4deg) scale(1)}
+  38%{transform:translate3d(37vw,17px,0) rotate(8deg) scale(.98)}
+  56%{transform:translate3d(56vw,-24px,0) rotate(-5deg) scale(1)}
+  74%{transform:translate3d(75vw,13px,0) rotate(5deg) scale(.96)}
+  94%{opacity:.96}
+  100%{opacity:0;transform:translate3d(calc(100vw + 110px),-8px,0) rotate(7deg) scale(.9)}
+}
+@media(max-width:700px){
+  #belMascot{top:22vh;width:48px;animation-duration:40s}
+}
+@media(prefers-reduced-motion:reduce){
+  #belMascot{animation:none;opacity:.9;top:auto;left:auto;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));width:44px;transform:none}
+}
+</style>
+
 </head>
 
 <body>
+<img id="belMascot" src="bel.svg" alt="" aria-hidden="true" decoding="async" fetchpriority="low">
 
 <header class="brand-header">
   <img class="header-decor decor-left" id="decorHeaderLeft" alt="" aria-hidden="true">
