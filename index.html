@@ -2392,7 +2392,6 @@ function checkout() {
   const pricing=getCartPricing(),total=pricing.subtotal,ct=pricing.categoryTotals;
 
   const couponDiscount=appliedCoupon?Math.min(total,Number((appliedCoupon.discount_type==='percentage'?total*appliedCoupon.discount_value/100:appliedCoupon.discount_value).toFixed(2))):0;
-  if(appliedCoupon){lines.push('','\u{1F3AB} *Cupom:* '+appliedCoupon.code,'\u{1F49A} *Desconto:* −'+money(couponDiscount));}
   if(appliedCoupon){
     lines.push('','\u{1F3AB} *Cupom:* '+appliedCoupon.code,'\u{1F49A} *Desconto aplicado:* −'+money(couponDiscount));
   }
