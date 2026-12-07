@@ -1682,6 +1682,10 @@ main.wrap#catalogArea{
   <label for="customerPhone">Seu WhatsApp (para avisos do pedido)</label>
   <input id="customerPhone" class="field" type="tel" inputmode="tel" placeholder="(DDD) 9XXXX-XXXX" autocomplete="tel">
 
+  <label for="requestedDeliveryDate">Para qual data deseja receber ou retirar o pedido?</label>
+  <input id="requestedDeliveryDate" class="field" type="date" required onfocus="this.min=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)">
+  <p class="notice" style="margin-top:-5px">A data será confirmada pela loja conforme a disponibilidade da agenda.</p>
+
   <label for="deliveryMethod">Como deseja receber?</label>
   <select id="deliveryMethod" class="field" onchange="toggleDeliveryAddress(this.value)">
     <option value="">Selecione uma opção</option>
@@ -2350,7 +2354,11 @@ function checkout() {
 
   const deliveryMethod=document.getElementById('deliveryMethod').value;
   const deliveryAddress=document.getElementById('deliveryAddress').value.trim();
+  const requestedDeliveryDate=document.getElementById('requestedDeliveryDate').value;
+  const todayKey=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   const paymentMethod=document.getElementById('paymentMethod').value;
+  if(!requestedDeliveryDate){alert('Selecione a data desejada para receber ou retirar o pedido.');return;}
+  if(requestedDeliveryDate<todayKey){alert('A data desejada não pode ser anterior a hoje.');return;}
   if(!deliveryMethod){alert('Selecione entrega em domicílio ou retirada na loja.');return;}
   if(deliveryMethod==='Entrega em domicílio'&&!deliveryAddress){alert('Informe o endereço para entrega.');return;}
   if(!paymentMethod){alert('Selecione a forma de pagamento.');return;}
@@ -2400,6 +2408,7 @@ function checkout() {
   if(orderNotes)lines.push('','\u{1F4DD} *Personalização:* '+orderNotes);
   lines.push('',
     '\u{1F33B} *Prazo de produção:* '+settings.lead+' ou conforme disponibilidade da agenda.',
+    '\u{1F4C5} *Data desejada:* '+new Date(requestedDeliveryDate+'T12:00:00').toLocaleDateString('pt-BR')+' (sujeita à confirmação da loja)',
     '\u{1F69A} *Recebimento:* '+deliveryMethod,
     ...(deliveryMethod==='Entrega em domicílio'?['\u{1F4CD} *Endereço:* '+deliveryAddress,'O frete será confirmado pela loja.']:[]),
     '\u{1F4B3} *Pagamento:* '+paymentMethod,
@@ -2453,6 +2462,7 @@ async function confirmCheckout(){
       notes:document.getElementById('notes').value.trim()||null,
       color_preference:cartColorPreference,
       delivery_method:deliveryMethod,
+      delivery_date:document.getElementById('requestedDeliveryDate').value,
       delivery_address:deliveryMethod==='Entrega em domicílio'?document.getElementById('deliveryAddress').value.trim():null,
       payment_method:document.getElementById('paymentMethod').value,
       lead_time:settings.lead,
