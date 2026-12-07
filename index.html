@@ -1500,6 +1500,43 @@ main.wrap#catalogArea{
   .promotions-grid{scroll-behavior:auto}
 }
 
+
+/* Indicação visual de que a vitrine de promoções continua ao lado */
+.promotions-hint{
+  display:none;
+  margin:-7px 0 12px;
+  text-align:center;
+  color:var(--ink);
+  font:600 12px "Lato",Arial,sans-serif;
+  letter-spacing:.02em;
+}
+.promotions-hint span{
+  display:inline-block;
+  margin-left:5px;
+  font-size:19px;
+  line-height:10px;
+  vertical-align:-2px;
+  animation:promotionSwipeCue 1.25s ease-in-out infinite;
+}
+@keyframes promotionSwipeCue{
+  0%,100%{transform:translateX(0);opacity:.75}
+  50%{transform:translateX(6px);opacity:1}
+}
+@media(max-width:700px){
+  .promotions-hint{display:block}
+  .promotions-grid{
+    scroll-snap-type:x mandatory;
+    scrollbar-width:thin;
+    scrollbar-color:#FFF0C2 #8E1717;
+  }
+  .promotions-grid .promotion-card{
+    flex:0 0 78%;
+  }
+  .promotions-grid::-webkit-scrollbar{height:5px}
+  .promotions-grid::-webkit-scrollbar-track{background:#8E1717;border-radius:8px}
+  .promotions-grid::-webkit-scrollbar-thumb{background:#FFF0C2;border-radius:8px}
+}
+
 </style>
 
 
@@ -1546,6 +1583,7 @@ main.wrap#catalogArea{
 </section>
 <section class="promotions-section" id="promotionsSection" aria-label="Promoções do mês" hidden>
   <h2 class="promotions-heading">Promoções do mês <span>OFERTAS</span></h2>
+  <p class="promotions-hint">Deslize para o lado e descubra mais ofertas <span aria-hidden="true">→</span></p>
   <div class="promotions-grid" id="promotionsGrid"></div>
 </section>
 <section class="featured-section" id="featuredSection" aria-label="Produtos em destaque" hidden>
