@@ -2295,7 +2295,7 @@ async function shareFavorites(){
 }
 async function shareUsingDevice(message,url,title){
   if(navigator.share){
-    try{await navigator.share({title:title||'Giirassol Flores',text:message,url:url});}
+    try{await navigator.share({title:title||'Giirassol Flores',text:message});}
     catch(error){if(error&&error.name!=='AbortError')console.error('Não foi possível compartilhar:',error);}
     return;
   }
