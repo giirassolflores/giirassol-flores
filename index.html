@@ -1412,6 +1412,94 @@ main.wrap#catalogArea{
 .cart-special-note strong{color:#9a5b16;font-weight:800}
 .cart-summary-empty{margin:4px 0;font-size:13px;color:#76684e}
 .cart-shipping-note{font-size:12px;line-height:1.5;margin:0 0 10px}
+
+/* Promoções: vitrine horizontal com rolagem por toque */
+.promotions-section{
+  overflow:hidden;
+}
+.promotions-heading{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  width:100%;
+  margin:0 0 18px;
+  text-align:center;
+  color:var(--ink);
+  font:700 clamp(26px,4vw,34px) "Playfair Display",Georgia,serif;
+  line-height:1.2;
+}
+.promotions-heading span{
+  flex:0 0 auto;
+  background:#0F5132;
+  color:#FFF9F0;
+  padding:7px 12px;
+  border-radius:22px;
+  font:800 11px "Lato",Arial,sans-serif;
+  letter-spacing:.08em;
+  box-shadow:0 3px 9px #0002;
+}
+.promotions-grid{
+  display:flex;
+  flex-wrap:nowrap;
+  gap:15px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding:2px 2px 12px;
+  scroll-snap-type:x mandatory;
+  scroll-padding-inline:2px;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  touch-action:pan-x pan-y;
+  scrollbar-width:thin;
+}
+.promotions-grid .promotion-card{
+  flex:0 0 calc((100% - 45px)/4);
+  min-width:0;
+  scroll-snap-align:start;
+}
+.theme-christmas .promotions-heading{
+  color:#FFF9F0;
+  text-shadow:0 2px 5px #5b1010;
+}
+.theme-christmas .promotions-heading span{
+  background:#0F5132;
+  color:#FFF9F0;
+}
+.theme-christmas .sale-tag{
+  background:#0F5132!important;
+  color:#FFF9F0!important;
+  border:1px solid #D4AF37;
+}
+@media(max-width:700px){
+  .promotions-section{padding:0 12px;margin-bottom:20px}
+  .promotions-heading{
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:0 0 15px;
+    font-size:clamp(25px,6.2vw,31px);
+  }
+  .promotions-heading span{font-size:10px;padding:6px 10px}
+  .promotions-grid{
+    gap:10px;
+    padding:2px 2px 12px;
+    margin-right:-2px;
+  }
+  .promotions-grid .promotion-card{
+    flex:0 0 calc((100% - 10px)/2);
+    border-radius:16px;
+  }
+  .promotions-grid .promotion-card img,
+  .promotions-grid .promotion-card .noimage{
+    height:auto;
+    aspect-ratio:1/1;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .promotions-grid{scroll-behavior:auto}
+}
+
 </style>
 
 
