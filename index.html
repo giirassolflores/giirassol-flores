@@ -2393,22 +2393,20 @@ function checkout() {
 
   const couponDiscount=appliedCoupon?Math.min(total,Number((appliedCoupon.discount_type==='percentage'?total*appliedCoupon.discount_value/100:appliedCoupon.discount_value).toFixed(2))):0;
   if(appliedCoupon){lines.push('','\u{1F3AB} *Cupom:* '+appliedCoupon.code,'\u{1F49A} *Desconto:* −'+money(couponDiscount));}
-  if(ct['Flores'].count)lines.push('','\u{1F339} *FLORES:* '+ct['Flores'].count+' '+(ct['Flores'].count===1?'unidade':'unidades'));
-  if(ct['Flores especiais'].count)lines.push('','\u{1F490} *FLORES ESPECIAIS:* '+ct['Flores especiais'].count+' '+(ct['Flores especiais'].count===1?'unidade':'unidades'));
-  if(pricing.flowerCount)lines.push('\u{1F4B0} *Valor calculado das flores:* '+money(pricing.flowerTotal+pricing.specialFlowerSurcharge));
-  ['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{if(ct[category].count){const emoji=category==='Buquês'?'\u{1F490}':category==='Adicionais'?'\u{1F380}':category==='Pelúcias'?'\u{1F9F8}':category==='Vasinhos 🪴'?'\u{1FAB4}':'\u{1F5DD}';lines.push('',''+emoji+' *'+category.toUpperCase()+':* '+money(ct[category].total));}});
-  lines.push('','\u{1F4B0} *Total parcial:* '+money(total-couponDiscount)+(couponDiscount?' (valor antes do desconto: '+money(total)+')':''));
+  if(appliedCoupon){
+    lines.push('','\u{1F3AB} *Cupom:* '+appliedCoupon.code,'\u{1F49A} *Desconto aplicado:* −'+money(couponDiscount));
+  }
+  lines.push('','\u{1F4B0} *Total dos produtos:* '+money(total-couponDiscount));
   const orderNotes=(document.getElementById('notes').value||'').trim();
-  if(orderNotes)lines.push('','\u{1F4DD} *Detalhes e personalização:* '+orderNotes);
+  if(orderNotes)lines.push('','\u{1F4DD} *Personalização:* '+orderNotes);
   lines.push('',
-    '\u{1F33B} *Antecedência para encomendas:* '+settings.lead+' ou conforme a nossa agenda. Por favor, considere essa disponibilidade ao escolher a data desejada.',
-    '\u{1F69A} *Forma de recebimento:* '+deliveryMethod,
-    ...(deliveryMethod==='Entrega em domicílio'?['\u{1F4CD} *Endereço:* '+deliveryAddress]:[]),
-    '\u{1F4B3} *Forma de pagamento:* '+paymentMethod,
+    '\u{1F33B} *Prazo de produção:* '+settings.lead+' ou conforme disponibilidade da agenda.',
+    '\u{1F69A} *Recebimento:* '+deliveryMethod,
+    ...(deliveryMethod==='Entrega em domicílio'?['\u{1F4CD} *Endereço:* '+deliveryAddress,'O frete será confirmado pela loja.']:[]),
+    '\u{1F4B3} *Pagamento:* '+paymentMethod,
     '',
-    '\u{1F4AC} Poderiam, por favor, confirmar o valor final, o frete e a disponibilidade?',
+    '\u{1F4AC} A disponibilidade para a data desejada será confirmada pela loja.',
     '',
-
   );
 
   const message=lines.join('\n');
