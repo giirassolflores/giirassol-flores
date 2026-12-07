@@ -2418,9 +2418,8 @@ function checkout() {
   );
 
   const message=lines.join('\n');
-  // Encode UTF-8 bytes explicitly for emoji and accented characters through Instagram/Chrome/WhatsApp handoffs.
-  const encodedMessage=Array.from(new TextEncoder().encode(message),byte=>'%'+byte.toString(16).toUpperCase().padStart(2,'0')).join('');
-  window.gfCheckoutUrl='https://api.whatsapp.com/send?phone='+phone+'&text='+encodedMessage;
+  // Use the official wa.me short link with standard URL encoding for Android/iOS handoff.
+  window.gfCheckoutUrl='https://wa.me/'+phone+'?text='+encodeURIComponent(message);
   document.getElementById('orderConfirmationPreview').textContent=message;
   const confirmation=document.getElementById('orderConfirmation');
   confirmation.classList.add('open');
@@ -2436,7 +2435,6 @@ function closeOrderConfirmation(){
 
 async function confirmCheckout(){
   if(!window.gfCheckoutUrl||window.gfSavingOrder)return;
-  const whatsappWindow=window.open('about:blank','_blank');
   const trackingAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const trackingBytes=crypto.getRandomValues(new Uint8Array(12));
   const trackingCode=Array.from(trackingBytes,b=>trackingAlphabet[b&31]).join('');
@@ -2470,14 +2468,11 @@ async function confirmCheckout(){
     };
     const {error}=await db.from('orders').insert(payload);
     if(error)throw error;
-    const checkoutUrl=new URL(window.gfCheckoutUrl);
-    const checkoutMessage=checkoutUrl.searchParams.get('text')||'';
-    checkoutUrl.searchParams.set('text',checkoutMessage);
-    if(whatsappWindow&&!whatsappWindow.closed){whatsappWindow.location.href=checkoutUrl.toString();}
-    else{window.location.href=checkoutUrl.toString();}
+    const checkoutUrl=window.gfCheckoutUrl;
     closeOrderConfirmation();
+    // Navigate in the same tab: avoids Android Chrome popup blocking and hands off to WhatsApp.
+    window.location.assign(checkoutUrl);
   }catch(error){
-    if(whatsappWindow&&!whatsappWindow.closed)whatsappWindow.close();
     console.error('Falha ao registrar pedido',error);
     const detail=error&&error.message?error.message:'Erro inesperado';
     alert('Não foi possível registrar seu pedido. Nenhuma encomenda foi enviada. Detalhe: '+detail);
