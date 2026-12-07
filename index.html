@@ -2064,7 +2064,7 @@ function renderPromotions(term){
         <div class="promotion-card-name">${escapeProductText(p.name)}</div>
         <div class="promotion-prices"><span class="old-price">${money(p.price)}</span><span class="sale-tag">PROMOÇÃO</span><br><b>${money(p.promo_price)}</b></div>
         ${isProductUnavailable(p)?'<div class="unavailable-label">Indisponível no momento</div>':`${p.stock_quantity!==null&&p.stock_quantity!==undefined&&Number(p.stock_quantity)<=3?'<div class="stock-warning">Últimas '+Number(p.stock_quantity)+' unidade(s)</div>':''}<button class="add" onclick="add(${p.id},this)">Adicionar ao carrinho</button>`}
-        <button class="product-share" type="button" onclick="shareProduct(${p.id})" aria-label="Compartilhar ${escapeProductText(p.name)} pelo WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>Compartilhar</button>
+        <button class="product-share" type="button" onclick="shareProduct(${p.id})" aria-label="Compartilhar ${escapeProductText(p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>Compartilhar</button>
       </div>
     </article>
   `).join('');
@@ -2170,7 +2170,7 @@ function openProductDetails(id){
   const note=(p.category==='Flores especiais')?'Valor calculado automaticamente: 1 flor R$ 50, cada adicional + R$ 25 e acréscimo de R$ 5 por flor especial.':(p.category==='Flores'?'Valor calculado automaticamente: 1 flor R$ 50 e cada adicional + R$ 25.':'Consulte a disponibilidade pelo atendimento.');
   const outOfStock=p.stock_quantity!==null&&p.stock_quantity!==undefined&&Number(p.stock_quantity)<=0;const availabilityHtml=p.available===false||outOfStock?'<div class="unavailable-label">Indisponível no momento<button class="waitlist-cta" type="button" data-waitlist-id="'+p.id+'" data-product-name="'+escapeProductText(p.name)+'">Avise-me quando voltar</button></div>':'<button class="product-dialog-add" type="button" onclick="add('+p.id+',null);closeProductDetails()">Adicionar ao carrinho</button>';
   const descriptionHtml=p.description?'<div class="product-dialog-description">'+escapeProductText(p.description).replace(/\n/g,'<br>')+'</div>':'';
-  document.getElementById('productDialogContent').innerHTML=imageHtml+'<h2 class="product-dialog-name" id="productDialogName">'+escapeProductText(p.name)+'</h2><div class="product-dialog-category">'+escapeProductText(p.category)+'</div><div class="product-dialog-price">'+priceHtml+'</div>'+descriptionHtml+'<p class="product-dialog-note">'+note+' Encomendas com '+escapeProductText(settings.lead)+'.</p>'+availabilityHtml+'<button class="product-share product-dialog-share" type="button" onclick="shareProduct('+p.id+')">Compartilhar pelo WhatsApp</button>';
+  document.getElementById('productDialogContent').innerHTML=imageHtml+'<h2 class="product-dialog-name" id="productDialogName">'+escapeProductText(p.name)+'</h2><div class="product-dialog-category">'+escapeProductText(p.category)+'</div><div class="product-dialog-price">'+priceHtml+'</div>'+descriptionHtml+'<p class="product-dialog-note">'+note+' Encomendas com '+escapeProductText(settings.lead)+'.</p>'+availabilityHtml+'<button class="product-share product-dialog-share" type="button" onclick="shareProduct('+p.id+')">Compartilhar</button>';
   const dialog=document.getElementById('productDialog');dialog.classList.add('open');dialog.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
 }
 function closeProductDetails(){const dialog=document.getElementById('productDialog');if(!dialog)return;dialog.classList.remove('open');dialog.setAttribute('aria-hidden','true');document.body.style.overflow='';}
@@ -2286,8 +2286,33 @@ function toggleFavorite(id,button){id=String(id);favorites=favorites.includes(id
 function updateFavoritesTools(){const tools=document.getElementById('favoritesTools'),copy=document.getElementById('favoritesToolsCopy');if(!tools||!copy)return;const saved=products.filter(p=>favorites.includes(String(p.id)));tools.classList.toggle('visible',favoritesOnly);copy.innerHTML='Meus favoritos <small>'+saved.length+' '+(saved.length===1?'produto salvo':'produtos salvos')+' nesta lista.</small>';}
 function showFavorites(){active='Todos';favoritesOnly=true;renderTabs();renderProducts();toggleMobileMenu(false);document.getElementById('products').scrollIntoView({behavior:'smooth',block:'start'})}
 function showAllProducts(){favoritesOnly=false;active='Todos';renderTabs();renderProducts();document.getElementById('products').scrollIntoView({behavior:'smooth',block:'start'})}
-function shareFavorites(){const saved=products.filter(p=>favorites.includes(String(p.id)));if(!saved.length){alert('Salve pelo menos um produto nos favoritos antes de compartilhar.');return;}const lines=['🌻 *Minha lista de favoritos — Giirassol Flores*','',...saved.map((p,i)=>(i+1)+'. '+p.name+' ('+p.category+')'),'','Separei estas inspirações no catálogo da Giirassol Flores: '+window.location.origin+window.location.pathname];const phone=(settings.phone||'').replace(/\D/g,'');const url='https://wa.me/'+phone+'?text='+encodeURIComponent(lines.join('\n'));window.open(url,'_blank');}
-function shareProduct(id){const p=products.find(x=>String(x.id)===String(id));if(!p)return;const phone=(settings.phone||'').replace(/\D/g,'');if(!phone){alert('O WhatsApp da loja ainda não foi configurado.');return;}const link=window.location.origin+window.location.pathname;const price=p.promo_active&&p.promo_price!=null?'Preço promocional: '+money(p.promo_price):(p.price!==null&&p.price!==''&&p.price!==undefined?'Preço: '+money(p.price):'Valor a confirmar pelo atendimento');const message=['🌻 *Giirassol Flores*','','Gostaria de compartilhar este produto: *'+p.name+'*','Categoria: '+p.category,price,'','Veja o catálogo: '+link].join('\n');window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank');}
+async function shareFavorites(){
+  const saved=products.filter(p=>favorites.includes(String(p.id)));
+  if(!saved.length){alert('Salve pelo menos um produto nos favoritos antes de compartilhar.');return;}
+  const url=window.location.origin+window.location.pathname;
+  const message='🌻 Minha lista de favoritos — Giirassol Flores\n\n'+saved.map((p,i)=>(i+1)+'. '+p.name+' ('+p.category+')').join('\n')+'\n\nVeja no catálogo: '+url;
+  await shareUsingDevice(message,url,'Minha lista de favoritos — Giirassol Flores');
+}
+async function shareUsingDevice(message,url,title){
+  if(navigator.share){
+    try{await navigator.share({title:title||'Giirassol Flores',text:message,url:url});}
+    catch(error){if(error&&error.name!=='AbortError')console.error('Não foi possível compartilhar:',error);}
+    return;
+  }
+  try{
+    await navigator.clipboard.writeText(message);
+    alert('Texto e link copiados! Agora é só colar no aplicativo em que deseja compartilhar.');
+  }catch(error){
+    window.prompt('Copie o texto abaixo para compartilhar:',message);
+  }
+}
+async function shareProduct(id){
+  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
+  const link=window.location.origin+window.location.pathname;
+  const price=p.promo_active&&p.promo_price!=null?'Preço promocional: '+money(p.promo_price):(p.price!==null&&p.price!==''&&p.price!==undefined?'Preço: '+money(p.price):'Valor a confirmar pelo atendimento');
+  const message='🌻 Giirassol Flores\n\nOlha este produto: '+p.name+'\nCategoria: '+p.category+'\n'+price+'\n\nVeja no catálogo: '+link;
+  await shareUsingDevice(message,link,p.name+' — Giirassol Flores');
+}
 function toggleCart() {
   document.getElementById('cart').classList.toggle('open');
   renderCart();
