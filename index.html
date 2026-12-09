@@ -1,6 +1,6 @@
 
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="catalog-loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -23,6 +23,10 @@
 }
 
 * { box-sizing:border-box; }
+
+html.catalog-loading body{overflow:hidden}
+html.catalog-loading body>*{visibility:hidden}
+html.catalog-loading body::before{content:"🌻 Giirassol Flores";position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#fff9ef;color:#687c52;font:600 22px "Playfair Display",Georgia,serif;visibility:visible}
 
 body {
   margin:0;
@@ -1930,7 +1934,7 @@ const leadInfo=document.getElementById('storeLeadInfo');if(leadInfo){const lead=
     link.appendChild(img);sc.appendChild(link);
   });
   setupCarousel();
-}}renderProducts();renderCart();renderFooter();openSharedProductFromUrl();}catch(err){console.warn('Catálogo remoto indisponível; usando catálogo local.',err);showCatalogRuntimeNotice('Não foi possível atualizar o catálogo agora. O conteúdo exibido pode estar desatualizado. Verifique sua conexão e tente recarregar a página.');openSharedProductFromUrl();}}
+}}renderProducts();renderCart();renderFooter();openSharedProductFromUrl();}catch(err){console.warn('Catálogo remoto indisponível; usando catálogo local.',err);showCatalogRuntimeNotice('Não foi possível atualizar o catálogo agora. O conteúdo exibido pode estar desatualizado. Verifique sua conexão e tente recarregar a página.');openSharedProductFromUrl();}finally{document.documentElement.classList.remove('catalog-loading');}}
 
 let settings = JSON.parse(localStorage.getItem('gf_settings') || 'null') || {
   phone:'5586981748569',
