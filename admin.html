@@ -290,6 +290,36 @@ h1,.dashboard-stat strong,.dashboard-subcard h3,.admin-nav-title{color:var(--gre
  .admin-panel .row{gap:8px}
  .admin-panel .btn{font-size:14px}
 }
+
+/* Refinamento das áreas de clientes, financeiro, campanhas e sistema */
+@media(max-width:760px){
+ #customerCRM #crmSummary,#loyaltyAdmin #loyaltySummary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #customerCRM #crmSearch{margin:10px 0 12px}
+ #crmCustomerList,#crmCustomerDetail,#loyaltyBalances,#reviewsAdminList,#couponAdminList,#campaignList{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #crmCustomerDetail{padding:12px!important;margin-top:12px!important}
+ #loyaltyAdmin .row,#couponsAdmin .row,#seasonalCampaigns .row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ #loyaltyAdmin .row>div,#couponsAdmin .row>div,#seasonalCampaigns .row>div{width:100%;min-width:0}
+ #loyaltyAdmin #redeemLoyalty,#reviewsAdmin #addReview,#couponsAdmin #saveCouponAdmin,#seasonalCampaigns #saveCampaign{width:100%;min-height:48px}
+ #reviewsAdmin label:not(.tag),#loyaltyAdmin label,#couponsAdmin label,#seasonalCampaigns label{display:block;margin:9px 0 4px;font-size:13px;font-weight:600;line-height:1.35}
+ #reviewsAdmin .tag{display:flex;align-items:center;gap:9px;min-height:42px}
+ #reviewsAdmin .tag input{width:20px;height:20px}
+ #dataBackupCard .row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ #dataBackupCard .row button{width:100%;min-height:48px;white-space:normal;line-height:1.3}
+ #dataBackupCard small{display:block;line-height:1.5;margin-top:10px}
+ #financeInsights,#monthlyReport,#productPerformanceReport{min-width:0;max-width:100%;overflow:hidden}
+ #financeKpis,.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #financeTrend,.finance-bars{max-width:100%;overflow-x:auto}
+ #financeProducts,#productPerformanceTable,#reportFinance,#reportProducts{max-width:100%;overflow-x:auto}
+ #productPerformanceTable table,#financeProducts table{min-width:520px}
+ #exportMonthlyReport{width:100%;min-height:46px;margin-top:8px!important}
+ #reportMonth{width:100%;min-width:0!important}
+ #monthlyReport>div:first-child{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ #monthlyReport>div:first-child>div{width:100%;min-width:0}
+ #productPerformanceReport .row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ #productPerformanceReport .row>div{min-width:0}
+ #refreshProductPerformance{width:100%;min-height:46px}
+ #backupStatus,#settingsMsg,#whatsappTemplatesMsg,#couponAdminMsg,#campaignMsg,#reviewMsg,#loyaltyMsg{display:inline-block;line-height:1.4;overflow-wrap:anywhere}
+}
 </style><style id="admin-clarity-v23">
 .admin-help-note{margin:10px 0 14px;padding:12px 14px;border:1px solid #ead9ad;border-left:4px solid #d4af37;border-radius:10px;background:#fff9e8;color:#51482f;font-size:13px;line-height:1.55}
 .admin-help-note strong{color:#2e3b2d}
