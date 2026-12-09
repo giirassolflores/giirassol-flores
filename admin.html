@@ -1098,7 +1098,7 @@ const makePanel=()=>{
  const card=document.createElement("div");card.className="card";card.id="gfAppearanceDraftPanel";
  card.innerHTML='<div class="appearance-step">PRÉ-VISUALIZAÇÃO SEGURA</div><h2>Rascunho da aparência</h2><p class="muted">Suas alterações ficam privadas neste navegador. A loja oficial só muda quando você publicar.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn light" id="gfPreviewDraft" type="button">👁 Visualizar loja completa</button><button class="btn" id="gfPublishDraft" type="button">✓ Publicar alterações</button><button class="btn light" id="gfDiscardDraft" type="button">Descartar rascunho</button></div><p id="gfDraftStatus" role="status" aria-live="polite" style="margin:12px 0 0;font-weight:700">Carregando configurações...</p>';
  $("seasonalCampaigns").insertAdjacentElement("afterend",card);
- $("gfPreviewDraft").onclick=async()=>{await refresh();window.open("./?gf-preview=1","_blank","noopener");};
+ $("gfPreviewDraft").onclick=async()=>{const previewWindow=window.open("about:blank","_blank");await refresh();if(previewWindow)previewWindow.location.href="./?gf-preview=1";else say("O navegador bloqueou a prévia. Permita pop-ups e tente novamente.",false);};
  $("gfDiscardDraft").onclick=async()=>{if(!confirm("Descartar todas as alterações ainda não publicadas?"))return;localStorage.removeItem(KEY);draft={...base};window.gfDraftCampaigns=[...(base.seasonal_campaigns||[])];location.reload();};
  $("gfPublishDraft").onclick=publish;
 };
@@ -1121,7 +1121,7 @@ async function init(){
  window.gfDraftCampaigns=[...(draft.seasonal_campaigns||base.seasonal_campaigns||[])];
  for(const [id,key] of Object.entries(colorIds))if(draft[key])$(id).value=draft[key];
  for(const [id,key] of [["logoPreview","logo_image"],["heroPreview","hero_image"],["decorHeaderLeftPreview","decor_header_left"],["decorHeaderRightPreview","decor_header_right"],["decorHeroFrameTopPreview","decor_hero_left_top"],["decorHeroFrameBottomPreview","decor_hero_left_bottom"]])if(draft[key]){const el=$(id);el.src=draft[key];el.style.display="block";}
- if(Array.isArray(draft.shortcuts)){window.currentTiles=draft.shortcuts.map(x=>typeof x==="string"?x:x.image).filter(Boolean);if(window.renderCarouselAdmin)renderCarouselAdmin();}
+ if(Array.isArray(draft.shortcuts)){currentTiles=draft.shortcuts.map(x=>typeof x==="string"?x:x.image).filter(Boolean);if(window.renderCarouselAdmin)renderCarouselAdmin();}
  if(typeof seasonalCampaigns!=="undefined"){seasonalCampaigns=window.gfDraftCampaigns;if(window.renderCampaignList)renderCampaignList();}
  makePanel();
  const watch=["themeBg","themeHeader","themeSurface","themePrimary","themeDetails","themeText","themeSecondary","themeAccent","logoFile","heroFile","carouselFiles","decorHeaderLeftFile","decorHeaderRightFile","decorHeroFrameTopFile","decorHeroFrameBottomFile"];
