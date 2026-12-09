@@ -216,6 +216,35 @@ h1,.dashboard-stat strong,.dashboard-subcard h3,.admin-nav-title{color:var(--gre
  .product .stock-hint{display:block;width:100%;line-height:1.4;margin:-5px 0 8px}
  .product .product-summary{grid-template-columns:58px minmax(0,1fr) auto!important;align-items:center}
 }
+
+/* Pedidos: leitura e edição mais confortáveis no celular */
+@media(max-width:760px){
+ #ordersAdminList{display:block;width:100%;min-width:0}
+ .order-admin-card{display:block;width:100%;max-width:100%;padding:14px!important;margin:10px 0!important;border-radius:14px;box-sizing:border-box}
+ .order-admin-card>div:first-child{align-items:flex-start!important;padding:2px 0 9px;border-bottom:1px solid var(--line);font-size:14px}
+ .order-admin-card>div:first-child>b{font-size:16px;color:var(--green)}
+ .order-admin-card>p{margin:9px 0;line-height:1.45;overflow-wrap:anywhere}
+ .order-admin-card>p>b{font-size:15px}
+ .order-admin-card>ul{margin:9px 0;padding:11px 12px 11px 30px;border-radius:10px;background:#fffdf8;line-height:1.5}
+ .order-admin-card>ul li{padding:2px 0;overflow-wrap:anywhere}
+ .order-admin-card .schedule-fields{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;margin:12px 0;padding:12px!important}
+ .order-admin-card .schedule-fields>div{min-width:0;width:100%}
+ .order-admin-card label{display:block;margin:9px 0 4px;font-size:13px;font-weight:600;line-height:1.35}
+ .order-admin-card .field,.order-admin-card input:not([type=checkbox]),.order-admin-card select,.order-admin-card textarea{display:block;width:100%!important;max-width:100%;min-width:0;min-height:46px;margin:5px 0 11px;padding:12px;font-size:16px;box-sizing:border-box}
+ .order-admin-card textarea{min-height:86px}
+ .order-admin-card hr{margin:16px 0;border:0;border-top:1px solid var(--line)}
+ .order-admin-card h4{font-size:16px;margin:14px 0 8px!important;color:var(--green)}
+ .order-admin-card .save-order{width:100%;min-height:48px;margin-top:8px;font-size:15px}
+ .order-admin-card .quick-message-tools{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;margin-top:12px;padding:12px!important}
+ .order-admin-card .quick-message-tools select,.order-admin-card .quick-message-tools button{width:100%!important;min-width:0!important;min-height:46px;margin:0!important}
+ .order-admin-card .order-save-msg{display:block;margin-top:8px;line-height:1.4}
+ .order-tools{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;padding:12px!important}
+ .order-tools input,.order-tools select{width:100%!important;min-width:0;min-height:46px;font-size:16px}
+ #orderFilterCount{font-size:12px;line-height:1.45}
+ .archived-orders,.canceled-orders{padding:12px!important}
+ .archived-orders>summary,.canceled-orders>summary{line-height:1.4;padding:3px 0}
+ .archived-orders .order-admin-card,.canceled-orders .order-admin-card{margin:10px 0!important}
+}
 </style><style id="admin-clarity-v23">
 .admin-help-note{margin:10px 0 14px;padding:12px 14px;border:1px solid #ead9ad;border-left:4px solid #d4af37;border-radius:10px;background:#fff9e8;color:#51482f;font-size:13px;line-height:1.55}
 .admin-help-note strong{color:#2e3b2d}
