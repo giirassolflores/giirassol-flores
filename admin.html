@@ -243,7 +243,7 @@ h1,.dashboard-stat strong,.dashboard-subcard h3,.admin-nav-title{color:var(--gre
 <p><button class="btn" id="addReview" type="button">Salvar avaliação</button> <span id="reviewMsg" class="muted"></span></p>
 <div id="reviewsAdminList"></div>
 </div>
-<div class="card" id="ordersAgenda"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin-bottom:4px">Agenda de encomendas</h2><p class="muted" style="margin:0">Organize produção e entrega/retirada. As datas são opcionais e podem ser definidas em cada pedido.</p></div><span class="tag">Visão mensal</span></div><div class="agenda-toolbar"><button type="button" class="btn light" id="agendaPrev">← Mês anterior</button><strong id="agendaMonthLabel"></strong><button type="button" class="btn light" id="agendaNext">Próximo mês →</button></div><div class="agenda-grid" id="agendaWeekdays"><div class="agenda-weekday">Dom</div><div class="agenda-weekday">Seg</div><div class="agenda-weekday">Ter</div><div class="agenda-weekday">Qua</div><div class="agenda-weekday">Qui</div><div class="agenda-weekday">Sex</div><div class="agenda-weekday">Sáb</div></div><div class="agenda-grid" id="agendaCalendar"><p class="muted">Carregando agenda...</p></div><div id="agendaUpcoming" class="dashboard-subcard" style="margin-top:14px"><h3 style="margin:0 0 8px;color:var(--green)">Próximos 7 dias</h3><p class="muted">Carregando compromissos...</p></div><p class="muted" style="margin:10px 0 0">Verde: produção · Amarelo: entrega/retirada. Clique em qualquer compromisso para abrir o pedido.</p></div><div class="card" id="productionTemplatesCard"><h2>Modelos de checklist por categoria</h2><p class="muted">Personalize as etapas que aparecem nos pedidos de cada tipo de produto. Uma etapa por linha. Alterações valem para novos checklists; o progresso já salvo nos pedidos é preservado.</p><div id="productionTemplatesEditor"></div><button type="button" class="btn" id="saveProductionTemplates">Salvar modelos de produção</button> <span id="productionTemplatesMsg" class="muted"></span></div><div class="card" id="ordersAdmin"><h2>Central inteligente de pedidos 🌻</h2><p class="muted">Encontre rapidamente o que precisa de atenção, organize a fila e acompanhe pagamentos e prazos.</p>
+<div class="card" id="ordersAgenda"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin-bottom:4px">Agenda de encomendas</h2><p class="muted" style="margin:0">Acompanhe as datas de entrega e retirada dos pedidos. Estas datas podem ser definidas em cada pedido.</p></div><span class="tag">Visão mensal</span></div><div class="agenda-toolbar"><button type="button" class="btn light" id="agendaPrev">← Mês anterior</button><strong id="agendaMonthLabel"></strong><button type="button" class="btn light" id="agendaNext">Próximo mês →</button></div><div class="agenda-grid" id="agendaWeekdays"><div class="agenda-weekday">Dom</div><div class="agenda-weekday">Seg</div><div class="agenda-weekday">Ter</div><div class="agenda-weekday">Qua</div><div class="agenda-weekday">Qui</div><div class="agenda-weekday">Sex</div><div class="agenda-weekday">Sáb</div></div><div class="agenda-grid" id="agendaCalendar"><p class="muted">Carregando agenda...</p></div><div id="agendaUpcoming" class="dashboard-subcard" style="margin-top:14px"><h3 style="margin:0 0 8px;color:var(--green)">Próximos 7 dias</h3><p class="muted">Carregando compromissos...</p></div><p class="muted" style="margin:10px 0 0">Clique em um compromisso para abrir o pedido.</p></div><div class="card" id="ordersAdmin"><h2>Central inteligente de pedidos 🌻</h2><p class="muted">Encontre rapidamente o que precisa de atenção, organize a fila e acompanhe pagamentos e prazos.</p>
 <div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0" id="orderQuickFilters">
 <button type="button" class="btn light order-quick-filter active" data-quick-filter="all">Todos</button>
 <button type="button" class="btn light order-quick-filter" data-quick-filter="overdue">Atrasados</button>
@@ -271,41 +271,11 @@ h1,.dashboard-stat strong,.dashboard-subcard h3,.admin-nav-title{color:var(--gre
 const db=window.supabase.createClient("https://plwtpqjdloziqgshyisn.supabase.co","sb_publishable_7fL4YZHParuDFtxctX1bcA_aOkEljcf");
 const OWNER="eugiselett@gmail.com";let products=[];
 const $=id=>document.getElementById(id);
-const productionCategoryDefaults={
- "Flores":["Separar e conferir as flores","Hidratar e preparar as hastes","Montar a composição","Fazer acabamento e laço","Preparar cartão/mensagem","Embalar e proteger","Conferência final"],
- "Flores especiais":["Conferir variedade e qualidade das flores","Hidratar e preparar as hastes","Montar a composição especial","Fazer acabamento e laço","Preparar cartão/mensagem","Embalar com proteção reforçada","Conferência final"],
- "Buquês":["Separar e conferir as flores","Organizar as flores por tamanho e cor","Montar o buquê","Amarrar e ajustar o formato","Fazer acabamento e embalagem","Preparar cartão/mensagem","Conferência final"],
- "Adicionais":["Separar os itens adicionais","Conferir personalização e mensagem","Montar o conjunto com o pedido","Embalar e proteger","Conferência final"],
- "Pelúcias":["Separar e conferir a pelúcia","Conferir limpeza e acabamento","Combinar com os demais itens do pedido","Embalar e proteger","Conferência final"]
-};
-let productionChecklistTemplates={};
-const defaultWhatsappTemplates={"received":"Olá, {nome}! 🌻 Recebemos sua encomenda {pedido} na Giirassol Flores. Muito obrigada pela confiança! Em breve teremos novidades sobre seu pedido. 💛","production":"Olá, {nome}! 🌷 Passando para avisar que sua encomenda {pedido} já entrou em produção. Estamos preparando tudo com muito carinho!{link}","ready":"Olá, {nome}! 💐 Sua encomenda {pedido} está prontinha! {previsao} 💛","delivery":"Olá, {nome}! 🚚 Sua encomenda {pedido} saiu para entrega! Fique atenta ao recebimento. Obrigada por escolher a Giirassol Flores!{link}","payment":"Olá, {nome}! 💛 Estamos passando para lembrar sobre o pagamento da sua encomenda {pedido}. Se já realizou o pagamento, por favor desconsidere esta mensagem. Qualquer dúvida, estamos à disposição!","thanks":"Olá, {nome}! ❤️ Muito obrigada por escolher a Giirassol Flores! Esperamos que sua encomenda {pedido} tenha deixado seu momento ainda mais especial. Será um prazer atender você novamente! 🌻"};
+const defaultWhatsappTemplates={"received":"Olá, {nome}! 🌻 Recebemos sua encomenda {pedido} na Giirassol Flores. Muito obrigada pela confiança! Em breve teremos novidades sobre seu pedido. 💛","ready":"Olá, {nome}! 💐 Sua encomenda {pedido} está prontinha! {previsao} 💛","delivery":"Olá, {nome}! 🚚 Sua encomenda {pedido} saiu para entrega! Fique atenta ao recebimento. Obrigada por escolher a Giirassol Flores!{link}","payment":"Olá, {nome}! 💛 Estamos passando para lembrar sobre o pagamento da sua encomenda {pedido}. Se já realizou o pagamento, por favor desconsidere esta mensagem. Qualquer dúvida, estamos à disposição!","thanks":"Olá, {nome}! ❤️ Muito obrigada por escolher a Giirassol Flores! Esperamos que sua encomenda {pedido} tenha deixado seu momento ainda mais especial. Será um prazer atender você novamente! 🌻"};
 let whatsappMessageTemplates={...defaultWhatsappTemplates};
-let productionChecklistMap={};
-let orderPhotosMap={};
-function normalizedProductionTemplates(value){
- const out={};
- Object.keys(productionCategoryDefaults).forEach(category=>{
-  const list=Array.isArray(value&&value[category])?value[category]:productionCategoryDefaults[category];
-  out[category]=list.map(x=>String(x||"").trim()).filter(Boolean).slice(0,20);
-  if(!out[category].length)out[category]=productionCategoryDefaults[category].slice();
- });
- return out;
-}
-const whatsappMessageLabels={received:"Confirmação da encomenda",production:"Pedido em produção",ready:"Pedido pronto",delivery:"Saiu para entrega",payment:"Lembrete de pagamento",thanks:"Agradecimento pela compra"};
+const whatsappMessageLabels={received:"Confirmação da encomenda",ready:"Pedido pronto",delivery:"Saiu para entrega",payment:"Lembrete de pagamento",thanks:"Agradecimento pela compra"};
 function renderWhatsappTemplates(){const box=$("whatsappTemplatesEditor");if(!box)return;box.innerHTML=Object.entries(whatsappMessageLabels).map(([key,label])=>"<label style='display:block;margin-top:10px'>"+label+"</label><textarea class='field whatsapp-template-input' data-template='"+key+"' rows='3' maxlength='1200'>"+esc(whatsappMessageTemplates[key]||"")+"</textarea>").join("");}
-$("saveWhatsappTemplates").onclick=async()=>{const btn=$("saveWhatsappTemplates"),msg=$("whatsappTemplatesMsg"),payload={};document.querySelectorAll(".whatsapp-template-input").forEach(input=>payload[input.dataset.template]=input.value.trim());if(Object.keys(payload).length!==6||Object.values(payload).some(v=>!v)){msg.textContent="Preencha todas as mensagens antes de salvar.";return;}btn.disabled=true;msg.textContent="Salvando...";const {error}=await db.from("store_settings").update({whatsapp_message_templates:payload,updated_at:new Date().toISOString()}).eq("id",1);btn.disabled=false;if(error){msg.textContent="Erro ao salvar: "+error.message;return;}whatsappMessageTemplates=payload;msg.textContent="Mensagens salvas com sucesso!";};
-function renderProductionTemplates(){
- const box=$("productionTemplatesEditor");if(!box)return;
- const templates=normalizedProductionTemplates(productionChecklistTemplates);
- box.innerHTML=Object.keys(productionCategoryDefaults).map(category=>"<div style='padding:12px 0;border-bottom:1px solid var(--line)'><label><b>"+esc(category)+"</b></label><textarea class='field production-template-input' data-category='"+esc(category)+"' rows='5' maxlength='1600' placeholder='Uma etapa por linha'>"+esc(templates[category].join("\\n"))+"</textarea><small class='muted'>Uma etapa por linha · até 20 etapas</small></div>").join("");
-}
-function saveProductionTemplates(){
- const payload={};
- document.querySelectorAll(".production-template-input").forEach(input=>{payload[input.dataset.category]=input.value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).slice(0,20);});
- productionChecklistTemplates=normalizedProductionTemplates(payload);
- return productionChecklistTemplates;
-}
+$("saveWhatsappTemplates").onclick=async()=>{const btn=$("saveWhatsappTemplates"),msg=$("whatsappTemplatesMsg"),payload={};document.querySelectorAll(".whatsapp-template-input").forEach(input=>payload[input.dataset.template]=input.value.trim());if(Object.keys(payload).length!==5||Object.values(payload).some(v=>!v)){msg.textContent="Preencha todas as mensagens antes de salvar.";return;}btn.disabled=true;msg.textContent="Salvando...";const {error}=await db.from("store_settings").update({whatsapp_message_templates:payload,updated_at:new Date().toISOString()}).eq("id",1);btn.disabled=false;if(error){msg.textContent="Erro ao salvar: "+error.message;return;}whatsappMessageTemplates=payload;msg.textContent="Mensagens salvas com sucesso!";};
 
 function message(id,s){const el=$(id);if(el)el.textContent=s}
 function adminRuntimeNotice(text){
@@ -411,10 +381,6 @@ function renderNotifications(){
  const dayDiff=date=>{if(!date)return 9999;const d=new Date(String(date).slice(0,10)+"T12:00:00");const t=new Date(today.getFullYear(),today.getMonth(),today.getDate(),12);return Math.round((d-t)/86400000);};
  const dateLabel=date=>new Date(String(date).slice(0,10)+"T12:00:00").toLocaleDateString("pt-BR");
  orders.filter(o=>o.status!=="cancelado"&&o.status!=="entregue").forEach(o=>{
-  const productionDiff=dayDiff(o.production_date);
-  if(o.production_date&&productionDiff<0&&o.status!=="pronto")items.push({id:"production-late-"+o.id,kind:"production",level:"urgent",icon:"🛠️",title:"Produção atrasada",desc:"Pedido #"+o.order_number+" · "+(o.customer_name||"Cliente")+" · prevista para "+dateLabel(o.production_date),target:"pedidos",search:String(o.order_number)});
-  else if(o.production_date&&productionDiff===0&&o.status!=="pronto")items.push({id:"production-today-"+o.id,kind:"production",level:"urgent",icon:"🛠️",title:"Produção prevista para hoje",desc:"Pedido #"+o.order_number+" · "+(o.customer_name||"Cliente"),target:"pedidos",search:String(o.order_number)});
-  else if(o.production_date&&productionDiff>0&&productionDiff<=2&&o.status!=="pronto")items.push({id:"production-soon-"+o.id,kind:"production",level:"notice",icon:"🌷",title:"Produção próxima",desc:"Pedido #"+o.order_number+" · "+(o.customer_name||"Cliente")+" · "+dateLabel(o.production_date),target:"pedidos",search:String(o.order_number)});
   const d=dayDiff(o.delivery_date);
   if(o.delivery_date&&d<0)items.push({id:"late-"+o.id,kind:"orders",level:"urgent",icon:"🚨",title:"Entrega atrasada",desc:"Pedido #"+o.order_number+" · "+(o.customer_name||"Cliente")+" · era para "+dateLabel(o.delivery_date),target:"pedidos",search:String(o.order_number)});
   else if(o.delivery_date&&d<=3)items.push({id:"due-"+o.id,kind:"orders",level:d===0?"urgent":"notice",icon:"📅",title:d===0?"Entrega prevista para hoje":"Entrega próxima",desc:"Pedido #"+o.order_number+" · "+(o.customer_name||"Cliente")+" · "+dateLabel(o.delivery_date),target:"pedidos",search:String(o.order_number)});
@@ -520,7 +486,7 @@ let currentHeroImage="";let currentTiles=[];let currentLogoImage="";let pendingC
  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",theme.theme_bg||"#fff9ef");
 }
 window.applyAdminTheme=applyAdminTheme;
-async function loadSettings(){const {data,error}=await db.from("store_settings").select("*").eq("id",1).maybeSingle();if(error){message("settingsMsg","Não foi possível carregar as configurações: "+error.message);throw error;}if(data){productionChecklistTemplates=normalizedProductionTemplates(data.production_checklist_templates||{});renderProductionTemplates();whatsappMessageTemplates={...defaultWhatsappTemplates,...(data.whatsapp_message_templates||{})};renderWhatsappTemplates();seasonalCampaigns=Array.isArray(data.seasonal_campaigns)?data.seasonal_campaigns:[];applyAdminTheme(data);renderCampaignList();currentLogoImage=data.logo_image||"";setPreview("logoPreview",currentLogoImage);[["decorHeaderLeft","decor_header_left"],["decorHeaderRight","decor_header_right"],["decorHeroLeftTop","decor_hero_left_top"],["decorHeroLeftBottom","decor_hero_left_bottom"],["decorHeroRightTop","decor_hero_right_top"],["decorHeroRightBottom","decor_hero_right_bottom"]].forEach(([id,key])=>setPreview(id+"Preview",data[key]||""));currentHeroImage=data.hero_image||"";currentTiles=(Array.isArray(data.shortcuts)?data.shortcuts:[]).map(x=>typeof x==="string"?x:(x&&x.image)||"").filter(Boolean);setPreview("heroPreview",currentHeroImage);renderCarouselAdmin();$("whatsapp").value=data.whatsapp||"";$("instagram").value=data.instagram||"";$("lead").value=data.lead_time||"";$("themeBg").value=data.theme_bg||"#fff9ef";$("themeHeader").value=data.theme_header||"#fff8e9";$("themeSurface").value=data.theme_surface||"#ffffff";$("themePrimary").value=data.theme_primary||"#687c52";$("themeAccent").value=data.theme_accent||"#f5e6b8";$("themeText").value=data.theme_text||"#4d473b";$("themeDetails").value=data.theme_details||"#687c52";$("themeSecondary").value=data.theme_secondary||"#877d6b";window.updateThemeColorLabels&&window.updateThemeColorLabels()}}
+async function loadSettings(){const {data,error}=await db.from("store_settings").select("*").eq("id",1).maybeSingle();if(error){message("settingsMsg","Não foi possível carregar as configurações: "+error.message);throw error;}if(data){whatsappMessageTemplates={...defaultWhatsappTemplates,...(data.whatsapp_message_templates||{})};renderWhatsappTemplates();seasonalCampaigns=Array.isArray(data.seasonal_campaigns)?data.seasonal_campaigns:[];applyAdminTheme(data);renderCampaignList();currentLogoImage=data.logo_image||"";setPreview("logoPreview",currentLogoImage);[["decorHeaderLeft","decor_header_left"],["decorHeaderRight","decor_header_right"],["decorHeroLeftTop","decor_hero_left_top"],["decorHeroLeftBottom","decor_hero_left_bottom"],["decorHeroRightTop","decor_hero_right_top"],["decorHeroRightBottom","decor_hero_right_bottom"]].forEach(([id,key])=>setPreview(id+"Preview",data[key]||""));currentHeroImage=data.hero_image||"";currentTiles=(Array.isArray(data.shortcuts)?data.shortcuts:[]).map(x=>typeof x==="string"?x:(x&&x.image)||"").filter(Boolean);setPreview("heroPreview",currentHeroImage);renderCarouselAdmin();$("whatsapp").value=data.whatsapp||"";$("instagram").value=data.instagram||"";$("lead").value=data.lead_time||"";$("themeBg").value=data.theme_bg||"#fff9ef";$("themeHeader").value=data.theme_header||"#fff8e9";$("themeSurface").value=data.theme_surface||"#ffffff";$("themePrimary").value=data.theme_primary||"#687c52";$("themeAccent").value=data.theme_accent||"#f5e6b8";$("themeText").value=data.theme_text||"#4d473b";$("themeDetails").value=data.theme_details||"#687c52";$("themeSecondary").value=data.theme_secondary||"#877d6b";window.updateThemeColorLabels&&window.updateThemeColorLabels()}}
 function render(){
  const term=$("search").value.toLowerCase(),filter=$("productCategoryFilter"),selected=filter?filter.value:"";
  if(filter){const current=filter.value,categories=[...new Set(products.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));filter.innerHTML='<option value="">Todas as categorias</option>'+categories.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");filter.value=categories.includes(current)?current:"";}
@@ -690,32 +656,6 @@ function renderMonthlyReport(data,events){
  $("reportProducts").innerHTML=ranked.length?ranked.map((x,i)=>"<li><span>"+(i+1)+". "+esc(x[0])+"</span><b>"+x[1]+" un.</b></li>").join(""):"<li class=dashboard-empty>Nenhum produto registrado neste mês.</li>";
  $("reportFinance").innerHTML="<b>"+moneyAdmin(received)+"</b> recebidos durante o mês<br><b>"+moneyAdmin(partialDue)+"</b> saldo parcial a receber dos pedidos do mês";
 }
-document.addEventListener("change",async e=>{
- const input=e.target;
- if(!input||!input.classList||!input.classList.contains("order-photo-input"))return;
- const card=input.closest(".order-admin-card"),msg=card&&card.querySelector(".order-photo-msg"),orderId=input.dataset.orderId,files=[...(input.files||[])];
- if(!files.length)return;
- for(const file of files){
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024){if(msg)msg.textContent="Arquivo inválido: use JPG, PNG ou WebP de até 8 MB.";continue;}
-  if(msg)msg.textContent="Enviando "+file.name+"...";
-  const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type],path=orderId+"/"+crypto.randomUUID()+"."+ext;
-  const uploaded=await db.storage.from("order-photos").upload(path,file,{contentType:file.type,upsert:false});
-  if(uploaded.error){if(msg)msg.textContent="Falha no envio: "+uploaded.error.message;continue;}
-  const saved=await db.from("order_photos").insert({order_id:orderId,storage_path:path,file_name:file.name});
-  if(saved.error){await db.storage.from("order-photos").remove([path]);if(msg)msg.textContent="Não foi possível registrar a foto: "+saved.error.message;continue;}
-  if(msg)msg.textContent="Foto enviada com sucesso.";
- }
- input.value="";await loadOrders();
-});
-document.addEventListener("click",async e=>{
- const btn=e.target.closest&&e.target.closest(".delete-order-photo");if(!btn)return;
- if(!confirm("Excluir esta foto do pedido?"))return;
- const removed=await db.storage.from("order-photos").remove([btn.dataset.photoPath]);
- if(removed.error){alert("Não foi possível excluir a foto: "+removed.error.message);return;}
- const row=await db.from("order_photos").delete().eq("id",btn.dataset.photoId);
- if(row.error){alert("Arquivo removido, mas não foi possível excluir o registro: "+row.error.message);return;}
- await loadOrders();
-});
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="reportMonth"){renderMonthlyReport(window.gfOrdersCache||[],window.gfOrderEvents||[]);renderFinancialInsights(window.gfOrdersCache||[],window.gfOrderEvents||[]);renderProductPerformance(window.gfOrdersCache||[]);}});
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="exportMonthlyReport")exportMonthlyReport();});
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="productPerformancePeriod")renderProductPerformance(window.gfOrdersCache||[]);});
@@ -730,10 +670,10 @@ function renderAgenda(orders){
  label.textContent=new Date(year,month,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
  const keyOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
  const today=new Date(),todayKey=keyOf(today),first=new Date(year,month,1),start=new Date(year,month,1-first.getDay()),days=[];
- const eventFor=(o,kind,date)=>({id:o.id,kind,date,number:o.order_number,name:o.customer_name,time:kind==="production"?(o.production_time||""):(o.delivery_time||""),status:o.status});
+ const eventFor=(o,date)=>({id:o.id,kind:"delivery",date,number:o.order_number,name:o.customer_name,time:o.delivery_time||"",status:o.status});
  for(let i=0;i<42;i++){
   const d=new Date(start);d.setDate(start.getDate()+i);const key=keyOf(d),events=[];
-  data.forEach(o=>{if(o.production_date===key)events.push(eventFor(o,"production",key));if(o.delivery_date===key)events.push(eventFor(o,"delivery",key));});
+  data.forEach(o=>{if(o.delivery_date===key)events.push(eventFor(o,key));});
   events.sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
   const eventHtml=events.slice(0,3).map(ev=>"<button type='button' class='agenda-event "+(ev.kind==="delivery"?"delivery":"")+" ' data-agenda-order='"+esc(ev.id)+"' aria-label='Abrir pedido "+esc(ev.number)+", "+(ev.kind==="production"?"produção":"entrega ou retirada")+"'>"+(ev.kind==="production"?"Produção":"Entrega/retirada")+" · #"+esc(ev.number)+" "+esc(ev.name)+(ev.time?" · "+esc(ev.time):"")+"</button>").join("");
   const more=events.length>3?"<small class='muted'>+"+(events.length-3)+" compromisso(s)</small>":"";
@@ -743,7 +683,7 @@ function renderAgenda(orders){
  if(upcoming){
   const endDate=new Date(today);endDate.setDate(today.getDate()+7);const endKey=keyOf(endDate);
   const list=[];
-  data.forEach(o=>{if(o.production_date>=todayKey&&o.production_date<=endKey)list.push(eventFor(o,"production",o.production_date));if(o.delivery_date>=todayKey&&o.delivery_date<=endKey)list.push(eventFor(o,"delivery",o.delivery_date));});
+  data.forEach(o=>{if(o.delivery_date>=todayKey&&o.delivery_date<=endKey)list.push(eventFor(o,o.delivery_date));});
   list.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"99:99").localeCompare(b.time||"99:99"));
   upcoming.innerHTML="<h3 style='margin:0 0 8px;color:var(--green)'>Próximos 7 dias</h3>"+(list.length?list.map(ev=>"<button type='button' class='agenda-upcoming-item' data-agenda-order='"+esc(ev.id)+"' style='display:flex;width:100%;justify-content:space-between;gap:12px;align-items:center;text-align:left;padding:10px;margin:6px 0;border:1px solid var(--line);border-radius:9px;background:var(--surface,#fff);color:inherit;cursor:pointer'><span><b>"+(ev.kind==="production"?"🛠 Produção":"📦 Entrega/retirada")+" · #"+esc(ev.number)+"</b><small style='display:block;color:var(--muted)'>"+esc(ev.name)+"</small></span><span style='white-space:nowrap'>"+new Date(ev.date+"T12:00:00").toLocaleDateString("pt-BR")+(ev.time?" · "+esc(ev.time):"")+"　›</span></button>").join(""):"<p class='muted'>Nenhum compromisso agendado para os próximos 7 dias.</p>");
  }
@@ -833,29 +773,10 @@ async function loadOrders(){
   const eventsResult=await db.from("order_events").select("order_id,event_type,description,created_at,amount_delta,amount_received").order("created_at",{ascending:false}).limit(3000);
   if(!eventsResult.error)orderEvents=eventsResult.data||[];
  }catch(eventsLoadError){console.warn("Não foi possível carregar o histórico dos pedidos:",eventsLoadError);}
- let photoResult=await db.from("order_photos").select("id,order_id,storage_path,file_name,created_at").order("created_at",{ascending:true}).limit(3000);
- orderPhotosMap={};
- if(!photoResult.error){const signed=await Promise.all((photoResult.data||[]).map(async photo=>{const result=await db.storage.from("order-photos").createSignedUrl(photo.storage_path,3600);return result.error?null:{...photo,url:result.data.signedUrl};}));signed.filter(Boolean).forEach(photo=>(orderPhotosMap[photo.order_id]??=[]).push(photo));}
- let checklistResult=await db.from("order_production_checklists").select("order_id,tasks").limit(2000);
- productionChecklistMap={};if(!checklistResult.error)(checklistResult.data||[]).forEach(row=>{productionChecklistMap[row.order_id]=Array.isArray(row.tasks)?row.tasks:[];});
  const eventMap={};
  orderEvents.forEach(ev=>(eventMap[ev.order_id]??=[]).push(ev));
  (data||[]).forEach(order=>{order._events=eventMap[order.id]||[];});
  renderOrderDashboard(data||[],orderEvents);
- const productionTasksFor=o=>{
-  const saved=productionChecklistMap[o.id];
-  if(Array.isArray(saved)&&saved.length)return saved;
-  const categories=[...new Set((Array.isArray(o.items)?o.items:[]).map(item=>item.category).filter(category=>productionCategoryDefaults[category]))];
-  const templates=normalizedProductionTemplates(productionChecklistTemplates);
-  const selected=categories.length?categories:Object.keys(productionCategoryDefaults);
-  const tasks=[],seen=new Set();
-  selected.forEach(category=>(templates[category]||[]).forEach((label,index)=>{
-   const id=category.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+index;
-   if(!seen.has(label.toLowerCase())){seen.add(label.toLowerCase());tasks.push({id,label,done:false});}
-  }));
-  return tasks;
- };
- const productionChecklistHtml=o=>{const tasks=productionTasksFor(o),done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;return "<details class='production-checklist' style='margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fffdf8'><summary style='cursor:pointer;font-weight:700;color:var(--green)'>🧵 Checklist de montagem · "+done+"/"+tasks.length+" etapas ("+pct+"%)</summary><div style='height:7px;background:#eee8dc;border-radius:10px;overflow:hidden;margin:10px 0'><div style='height:100%;width:"+pct+"%;background:#80976c;border-radius:10px'></div></div><div class='production-task-list'>"+tasks.map(t=>"<label style='display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid #eee8dc;font-size:14px'><input type='checkbox' class='production-task-check' data-task-id='"+esc(t.id)+"' "+(t.done?"checked":"")+" style='width:19px;height:19px;flex:0 0 19px;accent-color:#71885f'><span style='"+(t.done?"text-decoration:line-through;color:#8b887f":"")+"'>"+esc(t.label)+"</span></label>").join("")+"</div><p class='muted production-checklist-msg' style='margin:8px 0 0'>As etapas são salvas automaticamente.</p></details>";};
  const makeOrderCard=o=>{
   const items=Array.isArray(o.items)?o.items:[];
   const lines=items.map(x=>"<li>"+esc(x.quantity)+" × "+esc(x.name)+(x.unit_price!==null&&x.unit_price!==undefined?" — "+moneyAdmin(x.unit_price):" — valor a confirmar")+"</li>").join("");
@@ -866,13 +787,11 @@ async function loadOrders(){
   const paymentLabel=({pendente:"Pendente",parcial:"Parcial",pago:"Pago"})[o.payment_status||"pendente"]||o.payment_status||"Pendente";
   const orderDetailsHtml="<details class='order-full-details' style='margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--surface,#fffdf8)'><summary style='cursor:pointer;font-weight:700;color:var(--green);padding:3px'>📋 Ver ficha completa do pedido</summary><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:12px'>"+detailCell("Cliente",esc(o.customer_name))+detailCell("WhatsApp",orderPhone?"<a href='https://wa.me/"+orderPhone+"' target='_blank' rel='noopener' style='color:var(--green)'>"+esc(o.customer_phone)+" · Abrir conversa</a>":esc(o.customer_phone||"Não informado"))+detailCell("Pedido recebido em",new Date(o.created_at).toLocaleString("pt-BR"))+detailCell("Forma de recebimento",esc(o.delivery_method))+detailCell("Endereço de entrega",esc(o.delivery_address))+detailCell("Forma de pagamento escolhida",esc(o.payment_method))+detailCell("Situação do pagamento",esc(paymentLabel))+detailCell("Valor recebido",moneyAdmin(o.amount_received||0))+detailCell("Recebido por",esc(o.payment_received_via))+detailCell("Data do recebimento",o.payment_received_at?new Date(o.payment_received_at).toLocaleString("pt-BR"):"Não registrado")+detailCell("Prazo informado",esc(o.lead_time))+detailCell("Código de acompanhamento",esc(o.tracking_code_short||"Não gerado"))+detailCell("Cupom utilizado",esc(o.coupon_code))+detailCell("Desconto do cupom",o.coupon_discount?moneyAdmin(o.coupon_discount):"R$ 0,00")+"</div><h4 style='margin:14px 0 6px'>Produtos do pedido</h4><div style='overflow-x:auto'><table style='width:100%;border-collapse:collapse;font-size:14px'><thead><tr><th style='text-align:left;padding:7px 5px'>Produto</th><th style='text-align:center;padding:7px 5px'>Qtd.</th><th style='text-align:right;padding:7px 5px'>Subtotal</th></tr></thead><tbody>"+(orderItemsDetail||"<tr><td colspan='3'>Nenhum produto detalhado.</td></tr>")+"</tbody></table></div><p style='text-align:right;font-weight:700;margin:10px 0'>Total parcial dos itens: "+moneyAdmin(o.partial_total)+"</p><h4 style='margin:14px 0 6px'>Personalização e observações</h4><div style='display:grid;gap:8px'>"+detailCell("Preferência de cores",esc(colorDetail))+detailCell("Detalhes solicitados pela cliente",esc(o.notes))+detailCell("Anotações internas",esc(o.internal_notes))+"</div></details>";
 
-  const orderPhotos=orderPhotosMap[o.id]||[];
-  const orderPhotosHtml="<section style='margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fffdf8'><h4>📷 Fotos deste pedido ("+orderPhotos.length+")</h4><div style='display:flex;gap:9px;flex-wrap:wrap'>"+orderPhotos.map(photo=>"<div><a href='"+esc(photo.url)+"' target='_blank' rel='noopener'><img src='"+esc(photo.url)+"' alt='Foto do pedido' loading='lazy' style='width:104px;height:104px;object-fit:cover;border-radius:9px'></a><button type='button' class='btn danger delete-order-photo' data-photo-id='"+esc(photo.id)+"' data-photo-path='"+esc(photo.storage_path)+"'>Excluir foto</button></div>").join("")+"</div><label>Adicionar foto do arranjo</label><input class='order-photo-input' data-order-id='"+esc(o.id)+"' type='file' accept='image/jpeg,image/png,image/webp' multiple><small class='muted'>JPG, PNG ou WebP · até 8 MB por foto</small><span class='muted order-photo-msg'></span></section>";
   const dateValue=v=>v?String(v).slice(0,10):"";
   const timeValue=v=>v?String(v).slice(0,5):"";
   const opts=orderStatuses.map(st=>"<option value='"+st[0]+"' "+(o.status===st[0]?"selected":"")+">"+st[1]+"</option>").join("");
   const payOpts=[["pendente","Pendente"],["parcial","Pagamento parcial"],["pago","Pago"]].map(st=>"<option value='"+st[0]+"' "+((o.payment_status||"pendente")===st[0]?"selected":"")+">"+st[1]+"</option>").join("");
-  const due=o.delivery_date?String(o.delivery_date).slice(0,10):"";const today=new Date();const todayIso=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");const diff=due?Math.round((new Date(due+"T12:00:00")-new Date(todayIso+"T12:00:00"))/86400000):9999;const late=!!due&&diff<0&&o.status!=="entregue";const soon=!!due&&diff>=0&&diff<=2&&o.status!=="entregue";const alertHtml=late?"<div class='order-alert late'>⚠️ Entrega/retirada atrasada desde "+new Date(due+"T12:00:00").toLocaleDateString("pt-BR")+"</div>":soon?"<div class='order-alert'>📅 Entrega/retirada "+(diff===0?"é hoje":diff===1?"é amanhã":"em 2 dias")+"</div>":"";return "<article class='card order-admin-card "+(late?"is-late":soon?"is-soon":"")+"' data-order-id='"+esc(o.id)+"' data-created='"+esc(o.created_at||"")+"' data-delivery='"+esc(due)+"' data-status='"+esc(o.status||"")+"' data-payment='"+esc(o.payment_status||"pendente")+"' data-payment-date='"+esc(o.payment_received_at||"")+"' data-customer-phone='"+esc(o.customer_phone||"")+"' data-tracking-code='"+esc(o.tracking_code_short||o.tracking_code||"")+"' style='padding:14px;margin:12px 0'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>Pedido #"+esc(o.order_number)+"</b><span class='muted'>"+new Date(o.created_at).toLocaleString("pt-BR")+"</span></div>"+alertHtml+"<p><b>"+esc(o.customer_name)+"</b></p>"+orderDetailsHtml+orderPhotosHtml+"<ul>"+lines+"</ul><p class='muted'>Total parcial: "+moneyAdmin(o.partial_total)+" · "+esc(o.delivery_method)+" · "+esc(o.payment_method)+(o.delivery_address?" · "+esc(o.delivery_address):"")+"</p>"+(o.notes?"<p><b>Observações:</b> "+esc(o.notes)+"</p>":"")+(o.color_preference?"<p><b>Preferência de cores:</b> "+esc(JSON.stringify(o.color_preference))+"</p>":"")+"<div class='schedule-fields'><div><label>Data de produção</label><input type='date' class='production-date' value='"+dateValue(o.production_date)+"'></div><div><label>Horário de produção (opcional)</label><input type='time' class='production-time' value='"+timeValue(o.production_time)+"'></div><div><label>Data de entrega/retirada</label><input type='date' class='delivery-date' value='"+dateValue(o.delivery_date)+"'></div><div><label>Horário de entrega/retirada (opcional)</label><input type='time' class='delivery-time' value='"+timeValue(o.delivery_time)+"'></div></div><label>Status do pedido</label><select class='field order-status'>"+opts+"</select><hr><h4 style='margin:12px 0 6px'>Controle de pagamento</h4><label>Situação do pagamento</label><select class='field payment-status'>"+payOpts+"</select><label>Valor efetivamente recebido (R$)</label><input class='field payment-amount' type='number' min='0' step='0.01' value='"+Number(o.amount_received||0).toFixed(2)+"'><label>Recebido por</label><select class='field payment-via'><option value=''>Selecione</option><option value='Pix' "+(o.payment_received_via==="Pix"?"selected":"")+">Pix</option><option value='Dinheiro' "+(o.payment_received_via==="Dinheiro"?"selected":"")+">Dinheiro</option></select>"+(o.payment_received_at?"<p class='muted'>Último recebimento registrado em "+new Date(o.payment_received_at).toLocaleString("pt-BR")+"</p>":"")+(o._events&&o._events.length?"<details style='margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px'><summary style='cursor:pointer;font-weight:bold;color:var(--green)'>Histórico do pedido ("+o._events.length+")</summary><div style='margin-top:10px'>"+o._events.map(ev=>"<p style='margin:8px 0;padding-bottom:8px;border-bottom:1px solid var(--line)'><b>"+esc(ev.description)+"</b><br><span class='muted'>"+new Date(ev.created_at).toLocaleString("pt-BR")+"</span></p>").join("")+"</div></details>":"<p class='muted'>O histórico será criado a partir das próximas alterações.</p>")+"<label>Anotação interna (não aparece para a cliente)</label><textarea class='field order-internal-notes' rows='2' maxlength='1000'>"+esc(o.internal_notes||"")+"</textarea><button type='button' class='btn save-order'>Salvar pedido e pagamento</button> "+productionChecklistHtml(o)+"<div class='quick-message-tools' style='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:10px;background:#fffdf8;border:1px solid var(--line);border-radius:10px'><select class='field quick-message-type' style='flex:1;min-width:180px;margin:0' aria-label='Tipo de mensagem WhatsApp'><option value='received'>Confirmação da encomenda</option><option value='production'>Pedido em produção</option><option value='ready'>Pedido pronto</option><option value='delivery'>Saiu para entrega</option><option value='payment'>Lembrete de pagamento</option><option value='thanks'>Agradecimento pela compra</option></select><button type='button' class='btn light send-quick-message'>💬 Preparar WhatsApp</button></div><span class='muted order-save-msg'></span></article>";
+  const due=o.delivery_date?String(o.delivery_date).slice(0,10):"";const today=new Date();const todayIso=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");const diff=due?Math.round((new Date(due+"T12:00:00")-new Date(todayIso+"T12:00:00"))/86400000):9999;const late=!!due&&diff<0&&o.status!=="entregue";const soon=!!due&&diff>=0&&diff<=2&&o.status!=="entregue";const alertHtml=late?"<div class='order-alert late'>⚠️ Entrega/retirada atrasada desde "+new Date(due+"T12:00:00").toLocaleDateString("pt-BR")+"</div>":soon?"<div class='order-alert'>📅 Entrega/retirada "+(diff===0?"é hoje":diff===1?"é amanhã":"em 2 dias")+"</div>":"";return "<article class='card order-admin-card "+(late?"is-late":soon?"is-soon":"")+"' data-order-id='"+esc(o.id)+"' data-created='"+esc(o.created_at||"")+"' data-delivery='"+esc(due)+"' data-status='"+esc(o.status||"")+"' data-payment='"+esc(o.payment_status||"pendente")+"' data-payment-date='"+esc(o.payment_received_at||"")+"' data-customer-phone='"+esc(o.customer_phone||"")+"' data-tracking-code='"+esc(o.tracking_code_short||o.tracking_code||"")+"' style='padding:14px;margin:12px 0'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>Pedido #"+esc(o.order_number)+"</b><span class='muted'>"+new Date(o.created_at).toLocaleString("pt-BR")+"</span></div>"+alertHtml+"<p><b>"+esc(o.customer_name)+"</b></p>"+orderDetailsHtml+"<ul>"+lines+"</ul><p class='muted'>Total parcial: "+moneyAdmin(o.partial_total)+" · "+esc(o.delivery_method)+" · "+esc(o.payment_method)+(o.delivery_address?" · "+esc(o.delivery_address):"")+"</p>"+(o.notes?"<p><b>Observações:</b> "+esc(o.notes)+"</p>":"")+(o.color_preference?"<p><b>Preferência de cores:</b> "+esc(JSON.stringify(o.color_preference))+"</p>":"")+"<div class='schedule-fields'><div><label>Data de entrega/retirada</label><input type='date' class='delivery-date' value='"+dateValue(o.delivery_date)+"'></div><div><label>Horário de entrega/retirada (opcional)</label><input type='time' class='delivery-time' value='"+timeValue(o.delivery_time)+"'></div></div><label>Status do pedido</label><select class='field order-status'>"+opts+"</select><hr><h4 style='margin:12px 0 6px'>Controle de pagamento</h4><label>Situação do pagamento</label><select class='field payment-status'>"+payOpts+"</select><label>Valor efetivamente recebido (R$)</label><input class='field payment-amount' type='number' min='0' step='0.01' value='"+Number(o.amount_received||0).toFixed(2)+"'><label>Recebido por</label><select class='field payment-via'><option value=''>Selecione</option><option value='Pix' "+(o.payment_received_via==="Pix"?"selected":"")+">Pix</option><option value='Dinheiro' "+(o.payment_received_via==="Dinheiro"?"selected":"")+">Dinheiro</option></select>"+(o.payment_received_at?"<p class='muted'>Último recebimento registrado em "+new Date(o.payment_received_at).toLocaleString("pt-BR")+"</p>":"")+(o._events&&o._events.length?"<details style='margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px'><summary style='cursor:pointer;font-weight:bold;color:var(--green)'>Histórico do pedido ("+o._events.length+")</summary><div style='margin-top:10px'>"+o._events.map(ev=>"<p style='margin:8px 0;padding-bottom:8px;border-bottom:1px solid var(--line)'><b>"+esc(ev.description)+"</b><br><span class='muted'>"+new Date(ev.created_at).toLocaleString("pt-BR")+"</span></p>").join("")+"</div></details>":"<p class='muted'>O histórico será criado a partir das próximas alterações.</p>")+"<label>Anotação interna (não aparece para a cliente)</label><textarea class='field order-internal-notes' rows='2' maxlength='1000'>"+esc(o.internal_notes||"")+"</textarea><button type='button' class='btn save-order'>Salvar pedido e pagamento</button> ""<div class='quick-message-tools' style='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:10px;background:#fffdf8;border:1px solid var(--line);border-radius:10px'><select class='field quick-message-type' style='flex:1;min-width:180px;margin:0' aria-label='Tipo de mensagem WhatsApp'><option value='received'>Confirmação da encomenda</option><option value='ready'>Pedido pronto</option><option value='delivery'>Saiu para entrega</option><option value='payment'>Lembrete de pagamento</option><option value='thanks'>Agradecimento pela compra</option></select><button type='button' class='btn light send-quick-message'>💬 Preparar WhatsApp</button></div><span class='muted order-save-msg'></span></article>";
  };
  const archived=data.filter(o=>o.status==="entregue"&&o.payment_status==="pago");
  const canceled=data.filter(o=>o.status==="cancelado");
@@ -887,29 +806,6 @@ async function loadOrders(){
  return true;
 }
 
-$("saveProductionTemplates").onclick=async()=>{
- const btn=$("saveProductionTemplates"),msg=$("productionTemplatesMsg");
- const payload=saveProductionTemplates();btn.disabled=true;msg.textContent="Salvando modelos...";
- const {error}=await db.from("store_settings").update({production_checklist_templates:payload,updated_at:new Date().toISOString()}).eq("id",1);
- btn.disabled=false;
- if(error){msg.textContent="Não foi possível salvar: "+error.message;return;}
- msg.textContent="Modelos salvos! Os próximos checklists usarão essas etapas.";
-};
-$("ordersAdminList").addEventListener("change",async e=>{
- const check=e.target.closest(".production-task-check");if(!check)return;
- const card=check.closest(".order-admin-card");if(!card)return;
- const orderId=card.dataset.orderId,tasks=productionTasksFor({id:orderId}).map(t=>({...t,done:t.id===check.dataset.taskId?check.checked:t.done}));
- const details=check.closest(".production-checklist"),msg=details.querySelector(".production-checklist-msg");
- details.querySelectorAll(".production-task-check").forEach(x=>x.disabled=true);msg.textContent="Salvando...";
- const {error}=await db.from("order_production_checklists").upsert({order_id:orderId,tasks,updated_at:new Date().toISOString()},{onConflict:"order_id"});
- details.querySelectorAll(".production-task-check").forEach(x=>x.disabled=false);
- if(error){check.checked=!check.checked;msg.textContent="Não foi possível salvar. Tente novamente.";alert("Erro ao salvar checklist: "+error.message);return;}
- productionChecklistMap[orderId]=tasks;const done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;
- details.querySelector("summary").textContent="🧵 Checklist de montagem · "+done+"/"+tasks.length+" etapas ("+pct+"%)";
- details.querySelector("div[style*='height:7px'] div").style.width=pct+"%";
- check.nextElementSibling.style.textDecoration=check.checked?"line-through":"none";check.nextElementSibling.style.color=check.checked?"#8b887f":"";
- msg.textContent="Salvo!";
-});
 $("ordersAdminList").addEventListener("input",e=>{if(e.target.id==="orderSearch")applyOrderFilters()});$("ordersAdminList").addEventListener("change",e=>{if(["orderStatusFilter","orderPaymentFilter","orderSort"].includes(e.target.id))applyOrderFilters();if(e.target.matches(".payment-status")&&e.target.value==="pendente"){const card=e.target.closest(".order-admin-card");if(card){card.querySelector(".payment-amount").value="0.00";card.querySelector(".payment-via").value="";}}});
 ["orderSearch","orderStatusFilter","orderPaymentFilter","orderSort"].forEach(id=>$(id)?.addEventListener(id==="orderSearch"?"input":"change",applyOrderFilters));
 $("orderQuickFilters")?.addEventListener("click",event=>{const button=event.target.closest("[data-quick-filter]");if(!button)return;activeOrderQuickFilter=button.dataset.quickFilter;applyOrderFilters();});
@@ -941,17 +837,6 @@ $("ordersAdminList").addEventListener("click",async e=>{
  }
  const quickMessageBtn=e.target.closest(".send-quick-message");
  if(quickMessageBtn){e.preventDefault();prepareOrderWhatsApp(quickMessageBtn);return;}
- const notifyBtn=e.target.closest(".notify-production");
- if(notifyBtn){
-  const card=notifyBtn.closest(".order-admin-card");
-  const phone=(card.dataset.customerPhone||"").replace(/\D/g,"");
-  const code=card.dataset.trackingCode||"";
-  if(!phone||!code){alert("Este pedido precisa ter WhatsApp e código de acompanhamento cadastrados.");return;}
-  const link="https://eugiselett-cpu.github.io/giirassol-flores/acompanhar.html?codigo="+encodeURIComponent(code);
-  const message="Olá! 🌻 Seu pedido "+code+" entrou em produção! Você já pode acompanhar o andamento por este link: "+link;
-  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank");
-  return;
- }
  const btn=e.target.closest(".save-order");if(!btn)return;
  const card=btn.closest(".order-admin-card");if(!card)return;
  btn.disabled=true;
@@ -961,20 +846,16 @@ $("ordersAdminList").addEventListener("click",async e=>{
  const payment_received_via=payment_status==="pendente"?null:(card.querySelector(".payment-via").value||null);
  const internal_notes=card.querySelector(".order-internal-notes").value.trim();
  const msg=card.querySelector(".order-save-msg");
- const production_date=card.querySelector(".production-date").value||null;
- const production_time=card.querySelector(".production-time").value||null;
  const delivery_date=card.querySelector(".delivery-date").value||null;
  const delivery_time=card.querySelector(".delivery-time").value||null;
- if(production_time&&!production_date){msg.textContent="Informe a data de produção para usar um horário.";btn.disabled=false;return;}
  if(delivery_time&&!delivery_date){msg.textContent="Informe a data de entrega/retirada para usar um horário.";btn.disabled=false;return;}
- if(production_date&&delivery_date&&production_date>delivery_date){msg.textContent="A produção não pode ficar depois da entrega/retirada.";btn.disabled=false;return;}
  if(!Number.isFinite(amount_received)||amount_received<0){msg.textContent="Informe um valor válido.";btn.disabled=false;return;}
  if(payment_status==="pendente"&&amount_received!==0){msg.textContent="Pagamento pendente deve ter valor recebido igual a R$ 0,00.";btn.disabled=false;return;}
  if(payment_status!=="pendente"&&amount_received<=0){msg.textContent="Informe quanto foi recebido.";btn.disabled=false;return;}
  if(payment_status!=="pendente"&&!payment_received_via){msg.textContent="Selecione Pix ou Dinheiro.";btn.disabled=false;return;}
  const now=new Date().toISOString();
  const payment_received_at=payment_status==="pendente"?null:(card.dataset.paymentDate||now);
- const {error}=await db.from("orders").update({status,payment_status,amount_received,payment_received_via,payment_received_at,internal_notes,production_date,production_time,delivery_date,delivery_time,status_updated_at:now,updated_at:now}).eq("id",card.dataset.orderId);
+ const {error}=await db.from("orders").update({status,payment_status,amount_received,payment_received_via,payment_received_at,internal_notes,delivery_date,delivery_time,status_updated_at:now,updated_at:now}).eq("id",card.dataset.orderId);
  msg.textContent=error?"Erro ao salvar: "+error.message:"Pedido e pagamento atualizados!";
  if(!error){card.dataset.paymentDate=payment_received_at;await loadOrders();}
  btn.disabled=false;
@@ -1135,7 +1016,7 @@ $("exportOrdersCsv").onclick=async()=>{
  const btn=$("exportOrdersCsv"),status=$("backupStatus");btn.disabled=true;status.textContent="Carregando todos os pedidos...";
  try{
   const rows=await fetchAllRows("orders");
-  const columns=[{key:"id",label:"ID"},{key:"created_at",label:"Criado em"},{key:"customer_name",label:"Cliente"},{key:"customer_phone",label:"Telefone"},{key:"status",label:"Status"},{key:"payment_status",label:"Pagamento"},{key:"partial_total",label:"Total parcial"},{key:"amount_received",label:"Valor recebido"},{key:"payment_method",label:"Forma de pagamento"},{key:"delivery_method",label:"Entrega/retirada"},{key:"delivery_address",label:"Endereço"},{key:"production_date",label:"Data de produção"},{key:"production_time",label:"Hora de produção"},{key:"delivery_date",label:"Data de entrega"},{key:"delivery_time",label:"Hora de entrega"},{key:"items",label:"Itens"},{key:"notes",label:"Observações"}];
+  const columns=[{key:"id",label:"ID"},{key:"created_at",label:"Criado em"},{key:"customer_name",label:"Cliente"},{key:"customer_phone",label:"Telefone"},{key:"status",label:"Status"},{key:"payment_status",label:"Pagamento"},{key:"partial_total",label:"Total parcial"},{key:"amount_received",label:"Valor recebido"},{key:"payment_method",label:"Forma de pagamento"},{key:"delivery_method",label:"Entrega/retirada"},{key:"delivery_address",label:"Endereço"},{key:"delivery_date",label:"Data de entrega"},{key:"delivery_time",label:"Hora de entrega"},{key:"items",label:"Itens"},{key:"notes",label:"Observações"}];
   downloadDataFile("giirassol-pedidos-"+new Date().toISOString().slice(0,10)+".csv",toCsv(rows,columns),"text/csv;charset=utf-8");
   status.textContent=rows.length+" pedidos exportados para CSV.";
  }catch(error){status.textContent="Falha ao exportar pedidos: "+error.message;}
