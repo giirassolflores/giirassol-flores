@@ -329,14 +329,17 @@ h1,.dashboard-stat strong,.dashboard-subcard h3,.admin-nav-title{color:var(--gre
 .appearance-card{scroll-margin-top:18px}
 .appearance-step{display:inline-flex;align-items:center;margin:0 0 9px;padding:5px 9px;border-radius:7px;background:#fff5d9;color:#77602c;font-size:11px;font-weight:800;letter-spacing:.07em}
 .appearance-card>h2{margin-top:0}
-.theme-color-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
-.theme-color-item{display:grid;grid-template-columns:minmax(0,1fr) 58px;align-items:center;gap:6px 12px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fffdf8}
-.theme-color-item label{grid-column:1;grid-row:1;font-weight:700;line-height:1.35}
-.theme-color-item input[type=color]{grid-column:2;grid-row:1/3;width:58px;height:46px;min-width:58px;margin:0;padding:4px;border:1px solid #e5dccb;border-radius:9px;background:#fff;cursor:pointer}
-.theme-color-item small{grid-column:1;grid-row:2;color:var(--admin-muted);font-variant-numeric:tabular-nums}
+.theme-color-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;margin-top:16px!important;width:100%!important}
+.theme-color-item{display:grid!important;grid-template-columns:minmax(0,1fr) 62px!important;align-items:center!important;gap:6px 12px!important;min-width:0!important;max-width:none!important;padding:12px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:#fffdf8!important;flex:none!important}
+.theme-color-item label{grid-column:1!important;grid-row:1!important;display:block!important;min-width:0!important;font-weight:700!important;line-height:1.35!important;overflow-wrap:anywhere}
+.theme-color-item input[type=color]{-webkit-appearance:none!important;appearance:none!important;grid-column:2!important;grid-row:1/3!important;display:block!important;box-sizing:border-box!important;width:62px!important;height:48px!important;min-width:62px!important;min-height:48px!important;margin:0!important;padding:4px!important;border:1px solid #d8cdb9!important;border-radius:10px!important;background:#fff!important;cursor:pointer!important;overflow:hidden!important}
+.theme-color-item input[type=color]::-webkit-color-swatch-wrapper{padding:0!important}
+.theme-color-item input[type=color]::-webkit-color-swatch{border:0!important;border-radius:6px!important}
+.theme-color-item input[type=color]::-moz-color-swatch{border:0!important;border-radius:6px!important}
+.theme-color-item small{grid-column:1!important;grid-row:2!important;color:var(--admin-muted)!important;font-variant-numeric:tabular-nums!important}
 #appearanceColors #themeMsg{overflow-wrap:anywhere}
 #appearanceColors #presetChristmas,#appearanceColors #presetOriginal,#appearanceColors #saveTheme{min-height:44px}
-@media(max-width:650px){.theme-color-grid{grid-template-columns:minmax(0,1fr);gap:9px}.theme-color-item{grid-template-columns:minmax(0,1fr) 62px;padding:11px}.theme-color-item input[type=color]{width:62px;height:48px;min-width:62px}.appearance-step{font-size:10px}}
+@media(max-width:650px){.theme-color-grid{grid-template-columns:minmax(0,1fr)!important;gap:9px!important}.theme-color-item{grid-template-columns:minmax(0,1fr) 62px!important;padding:11px!important}.appearance-step{font-size:10px}}
 </style>
 </head><body>
 <header><h1>🌻 Giirassol Flores</h1><div class="muted">Painel administrativo • acesso restrito</div></header>
@@ -1044,106 +1047,23 @@ $("saveCampaign").onclick=async()=>{
 checkSession();
 </script>
 <script>
-/* Theme controls isolated from the admin panel's main script */
+/* Atualiza os códigos exibidos abaixo dos seletores de cor. A gravação e as paletas usam as funções principais do painel. */
 (function(){
-  const status=document.getElementById("themeMsg");
-  const ids=["presetChristmas","presetOriginal","saveTheme"];
-  const colorIds=["themeBg","themeHeader","themeSurface","themePrimary","themeDetails","themeText","themeSecondary","themeAccent"];
-  window.updateThemeColorLabels=function(){colorIds.forEach(id=>{const input=document.getElementById(id),label=document.querySelector('[data-color-for="'+id+'"]');if(input&&label)label.textContent=input.value.toUpperCase();});};
-  colorIds.forEach(id=>{const input=document.getElementById(id);if(input){input.addEventListener("input",window.updateThemeColorLabels);input.addEventListener("change",window.updateThemeColorLabels);}});
-  window.updateThemeColorLabels();
-
-  const palette={
-    christmas:{themeBg:"#C62828",themeHeader:"#FFF3E0",themeSurface:"#FFF7EA",themePrimary:"#0F5132",themeDetails:"#0F5132",themeText:"#2E3B2D",themeSecondary:"#6B6B6B",themeAccent:"#D4AF37"},
-    original:{themeBg:"#fff9ef",themeHeader:"#fff8e9",themeSurface:"#ffffff",themePrimary:"#687c52",themeDetails:"#687c52",themeText:"#4d473b",themeSecondary:"#877d6b",themeAccent:"#f5e6b8"}
-  };
-  function say(t,ok){
-    if(!status){alert(t);return;}
-    status.hidden=false;status.style.cssText="display:block!important;visibility:visible!important;opacity:1!important;min-height:20px;margin:12px 0 0;padding:12px 14px;border-radius:9px;font-size:14px;font-weight:700;background:"+(ok?"#e8f3e8":"#fdeaea")+";color:"+(ok?"#245b35":"#9b2525");
-    status.textContent=t;
+ const colorIds=["themeBg","themeHeader","themeSurface","themePrimary","themeDetails","themeText","themeSecondary","themeAccent"];
+ window.updateThemeColorLabels=function(){
+  colorIds.forEach(id=>{
+   const input=document.getElementById(id);
+   const label=document.querySelector('[data-color-for="'+id+'"]');
+   if(input&&label)label.textContent=input.value.toUpperCase();
+  });
+ };
+ colorIds.forEach(id=>{
+  const input=document.getElementById(id);
+  if(input){
+   input.addEventListener("input",window.updateThemeColorLabels);
+   input.addEventListener("change",window.updateThemeColorLabels);
   }
-  async function persist(p,label,buttons){
-    buttons.forEach(b=>b.disabled=true);
-    say("⏳ Salvando "+label+"...",true);
-    try{
-      if(!window.supabase)throw new Error("A biblioteca de conexão não carregou. Recarregue o painel.");
-      const client=window.supabase.createClient("https://plwtpqjdloziqgshyisn.supabase.co","sb_publishable_7fL4YZHParuDFtxctX1bcA_aOkEljcf");
-      const payload={id:1,theme_bg:p.themeBg,theme_header:p.themeHeader,theme_surface:p.themeSurface,theme_primary:p.themePrimary,theme_details:p.themeDetails,theme_text:p.themeText,theme_secondary:p.themeSecondary,theme_accent:p.themeAccent,updated_at:new Date().toISOString()};
-      const {error}=await client.from("store_settings").upsert(payload,{onConflict:"id"});
-      if(error)throw error;
-      window.applyAdminTheme&&window.applyAdminTheme(p);
-      Object.entries(p).forEach(([id,value])=>{const input=document.getElementById(id);if(input)input.value=value;});if(window.updateThemeColorLabels)window.updateThemeColorLabels();
-      say("✅ "+label+" salva com sucesso! As cores já foram gravadas. Atualize a loja para visualizar.",true);
-    }catch(e){say("❌ Falha ao salvar: "+(e&&e.message?e.message:String(e)),false);}
-    finally{buttons.forEach(b=>b.disabled=false);}
-  }
-  document.addEventListener("click",function(e){
-    const b=e.target.closest("#presetChristmas,#presetOriginal,#saveTheme");
-    if(!b)return;
-    e.preventDefault();e.stopImmediatePropagation();
-    const buttons=ids.map(id=>document.getElementById(id)).filter(Boolean);
-    if(b.id==="presetChristmas")persist(palette.christmas,"a paleta de Natal",buttons);
-    else if(b.id==="presetOriginal")persist(palette.original,"a paleta original",buttons);
-    else{
-      const p={};["themeBg","themeHeader","themeSurface","themePrimary","themeDetails","themeText","themeSecondary","themeAccent"].forEach(id=>{const input=document.getElementById(id);p[id]=input?input.value:"";});
-      persist(p,"suas cores personalizadas",buttons);
-    }
-  },true);
-  say("Painel de cores pronto. Escolha uma paleta ou personalize e salve.",true);
+ });
+ window.updateThemeColorLabels();
 })();
-
-function downloadDataFile(filename,content,type){
- const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=filename;link.style.display="none";document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);
-}
-function csvCell(value){
- let text= value===null||value===undefined?"":typeof value==="object"?JSON.stringify(value):String(value);
- if(/^[=+\-@\t\r]/.test(text))text="'"+text;
- return '"'+text.replace(/"/g,'""')+'"';
-}
-function toCsv(rows,columns){
- const lines=[columns.map(c=>csvCell(c.label)).join(";")];
- rows.forEach(row=>lines.push(columns.map(c=>csvCell(typeof c.value==="function"?c.value(row):row[c.key])).join(";")));
- return "\uFEFF"+lines.join("\r\n");
-}
-async function fetchAllRows(table){
- const pageSize=1000,all=[];let start=0;
- while(true){
-  const {data,error}=await db.from(table).select("*").range(start,start+pageSize-1);
-  if(error)throw new Error("Falha ao consultar "+table+": "+error.message);
-  const batch=data||[];all.push(...batch);if(batch.length<pageSize)break;start+=pageSize;
- }
- return all;
-}
-$("downloadFullBackup").onclick=async()=>{
- const btn=$("downloadFullBackup"),status=$("backupStatus");btn.disabled=true;status.textContent="Preparando backup completo...";
- try{
-  const names=["products","store_settings","customer_reviews","orders","order_events","coupons","loyalty_transactions"];
-  const backup={store:"Giirassol Flores",generated_at:new Date().toISOString(),format_version:1,tables:{}};
-  for(const table of names){status.textContent="Incluindo "+table+"...";backup.tables[table]=await fetchAllRows(table);}
-  const total=Object.values(backup.tables).reduce((sum,rows)=>sum+rows.length,0);
-  downloadDataFile("giirassol-flores-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(backup,null,2),"application/json;charset=utf-8");
-  status.textContent="Backup gerado com sucesso: "+total+" registros em "+names.length+" tabelas.";
- }catch(error){console.error(error);status.textContent="Não foi possível gerar o backup: "+error.message;}
- finally{btn.disabled=false;}
-};
-$("exportOrdersCsv").onclick=async()=>{
- const btn=$("exportOrdersCsv"),status=$("backupStatus");btn.disabled=true;status.textContent="Carregando todos os pedidos...";
- try{
-  const rows=await fetchAllRows("orders");
-  const columns=[{key:"id",label:"ID"},{key:"created_at",label:"Criado em"},{key:"customer_name",label:"Cliente"},{key:"customer_phone",label:"Telefone"},{key:"status",label:"Status"},{key:"payment_status",label:"Pagamento"},{key:"partial_total",label:"Total parcial"},{key:"amount_received",label:"Valor recebido"},{key:"payment_method",label:"Forma de pagamento"},{key:"delivery_method",label:"Entrega/retirada"},{key:"delivery_address",label:"Endereço"},{key:"delivery_date",label:"Data de entrega"},{key:"delivery_time",label:"Hora de entrega"},{key:"items",label:"Itens"},{key:"notes",label:"Observações"}];
-  downloadDataFile("giirassol-pedidos-"+new Date().toISOString().slice(0,10)+".csv",toCsv(rows,columns),"text/csv;charset=utf-8");
-  status.textContent=rows.length+" pedidos exportados para CSV.";
- }catch(error){status.textContent="Falha ao exportar pedidos: "+error.message;}
- finally{btn.disabled=false;}
-};
-$("exportProductsCsv").onclick=async()=>{
- const btn=$("exportProductsCsv"),status=$("backupStatus");btn.disabled=true;status.textContent="Carregando produtos...";
- try{
-  const rows=await fetchAllRows("products");
-  const columns=["id","name","category","description","price","promo_active","promo_price","available","active","featured","image","sort_order"].map(key=>({key,label:key}));
-  downloadDataFile("giirassol-produtos-"+new Date().toISOString().slice(0,10)+".csv",toCsv(rows,columns),"text/csv;charset=utf-8");
-  status.textContent=rows.length+" produtos exportados para CSV.";
- }catch(error){status.textContent="Falha ao exportar produtos: "+error.message;}
- finally{btn.disabled=false;}
-};
-</script><script>(function(){const app=document.getElementById("app"),nav=document.getElementById("adminNav"),search=document.getElementById("adminQuickSearch"),status=document.getElementById("adminSearchStatus");if(!app||!nav||!search)return;const panels={};document.querySelectorAll("[data-panel-content]").forEach(p=>panels[p.dataset.panelContent]=p);const cards=Array.from(app.children).filter(el=>el.classList&&el.classList.contains("card")&&el.id!=="adminShell");function classify(c){const id=c.id||"",h=(c.querySelector("h2,h3")?.textContent||"").toLowerCase();if(id==="storeDashboard")return"inicio";if(id==="notificationCenter")return"notificacoes";if(id==="dataBackupCard")return"backup";if(/agenda|pedidos recebidos/.test(h)||id==="ordersAgenda"||id==="ordersAdmin")return"pedidos";if(/catálogo|adicionar novo produto|estoque|lista de espera/.test(h))return"produtos";if(/desempenho dos produtos/.test(h)||id==="productPerformanceReport")return"financeiro";if(/fidelidade|avaliações de clientes|cadastro de clientes/.test(h)||id==="customerCRM"||id==="loyaltyAdmin"||id==="reviewsAdmin")return"clientes";if(/cupons de desconto/.test(h)||id==="couponsAdmin")return"promocoes";if(/logo da loja|imagens da página inicial|elementos decorativos|personalizar cores|campanhas sazonais/.test(h)||id==="seasonalCampaigns")return"aparencia";if(/informações da loja/.test(h))return"configuracoes";return"inicio";}cards.forEach(c=>{const p=panels[classify(c)];if(p)p.appendChild(c);});const monthly=document.getElementById("monthlyReport");if(monthly)panels.financeiro.appendChild(monthly);function activate(n){Object.entries(panels).forEach(([k,p])=>p.classList.toggle("active",k===n));nav.querySelectorAll("button").forEach(b=>{if(b.dataset.panel===n)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});}const sidebar=document.getElementById("adminSidebar"),toggle=document.getElementById("adminMenuToggle"),backdrop=document.getElementById("adminMenuBackdrop");function closeMenu(){if(sidebar)sidebar.classList.remove("menu-open");if(backdrop)backdrop.classList.remove("menu-open");if(toggle)toggle.setAttribute("aria-expanded","false");}if(toggle)toggle.addEventListener("click",()=>{const open=!sidebar.classList.contains("menu-open");sidebar.classList.toggle("menu-open",open);backdrop.classList.toggle("menu-open",open);toggle.setAttribute("aria-expanded",String(open));});if(backdrop)backdrop.addEventListener("click",closeMenu);nav.addEventListener("click",e=>{const b=e.target.closest("button[data-panel]");if(!b)return;search.value="";cards.forEach(c=>c.hidden=false);if(monthly)monthly.hidden=false;activate(b.dataset.panel);status.textContent="";closeMenu();});search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase("pt-BR");if(!q){cards.forEach(c=>c.hidden=false);if(monthly)monthly.hidden=false;activate("inicio");status.textContent="";return;}let count=0,first=null;[...cards,...(monthly?[monthly]:[])].forEach(c=>{const ok=(c.textContent||"").toLocaleLowerCase("pt-BR").includes(q);c.hidden=!ok;if(ok){count++;if(!first)first=c.closest("[data-panel-content]")?.dataset.panelContent||"inicio";}});if(count){activate(first);status.textContent=count+" seção(ões) encontrada(s).";}else{Object.values(panels).forEach(p=>p.classList.remove("active"));status.textContent="Nada encontrado. Tente outro termo.";}});})();</script></body></html>
+</script>><script>(function(){const app=document.getElementById("app"),nav=document.getElementById("adminNav"),search=document.getElementById("adminQuickSearch"),status=document.getElementById("adminSearchStatus");if(!app||!nav||!search)return;const panels={};document.querySelectorAll("[data-panel-content]").forEach(p=>panels[p.dataset.panelContent]=p);const cards=Array.from(app.children).filter(el=>el.classList&&el.classList.contains("card")&&el.id!=="adminShell");function classify(c){const id=c.id||"",h=(c.querySelector("h2,h3")?.textContent||"").toLowerCase();if(id==="storeDashboard")return"inicio";if(id==="notificationCenter")return"notificacoes";if(id==="dataBackupCard")return"backup";if(/agenda|pedidos recebidos/.test(h)||id==="ordersAgenda"||id==="ordersAdmin")return"pedidos";if(/catálogo|adicionar novo produto|estoque|lista de espera/.test(h))return"produtos";if(/desempenho dos produtos/.test(h)||id==="productPerformanceReport")return"financeiro";if(/fidelidade|avaliações de clientes|cadastro de clientes/.test(h)||id==="customerCRM"||id==="loyaltyAdmin"||id==="reviewsAdmin")return"clientes";if(/cupons de desconto/.test(h)||id==="couponsAdmin")return"promocoes";if(/logo da loja|imagens da página inicial|elementos decorativos|personalizar cores|campanhas sazonais/.test(h)||id==="seasonalCampaigns")return"aparencia";if(/informações da loja/.test(h))return"configuracoes";return"inicio";}cards.forEach(c=>{const p=panels[classify(c)];if(p)p.appendChild(c);});const monthly=document.getElementById("monthlyReport");if(monthly)panels.financeiro.appendChild(monthly);function activate(n){Object.entries(panels).forEach(([k,p])=>p.classList.toggle("active",k===n));nav.querySelectorAll("button").forEach(b=>{if(b.dataset.panel===n)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});}const sidebar=document.getElementById("adminSidebar"),toggle=document.getElementById("adminMenuToggle"),backdrop=document.getElementById("adminMenuBackdrop");function closeMenu(){if(sidebar)sidebar.classList.remove("menu-open");if(backdrop)backdrop.classList.remove("menu-open");if(toggle)toggle.setAttribute("aria-expanded","false");}if(toggle)toggle.addEventListener("click",()=>{const open=!sidebar.classList.contains("menu-open");sidebar.classList.toggle("menu-open",open);backdrop.classList.toggle("menu-open",open);toggle.setAttribute("aria-expanded",String(open));});if(backdrop)backdrop.addEventListener("click",closeMenu);nav.addEventListener("click",e=>{const b=e.target.closest("button[data-panel]");if(!b)return;search.value="";cards.forEach(c=>c.hidden=false);if(monthly)monthly.hidden=false;activate(b.dataset.panel);status.textContent="";closeMenu();});search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase("pt-BR");if(!q){cards.forEach(c=>c.hidden=false);if(monthly)monthly.hidden=false;activate("inicio");status.textContent="";return;}let count=0,first=null;[...cards,...(monthly?[monthly]:[])].forEach(c=>{const ok=(c.textContent||"").toLocaleLowerCase("pt-BR").includes(q);c.hidden=!ok;if(ok){count++;if(!first)first=c.closest("[data-panel-content]")?.dataset.panelContent||"inicio";}});if(count){activate(first);status.textContent=count+" seção(ões) encontrada(s).";}else{Object.values(panels).forEach(p=>p.classList.remove("active"));status.textContent="Nada encontrado. Tente outro termo.";}});})();</script></body></html>
