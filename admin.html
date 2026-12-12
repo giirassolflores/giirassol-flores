@@ -1090,7 +1090,28 @@ async function publish(){
  const btn=$("gfPublishDraft");btn.disabled=true;
  try{
   await refresh();const payload={id:1,updated_at:new Date().toISOString()};
-  const upload=async(value,prefix,max=5)=>{if(!value)return value; if(!value.startsWith("data:"))return value;const f=fileFromData(value,prefix+".jpg");if(f.size>max*1024*1024)throw new Error("O arquivo "+prefix+" ultrapassa "+max+" MB.");const ext=(f.name.split(".").pop()||"jpg").toLowerCase(),path="homepage/"+prefix+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"."+ext;const {error}=await db.storage.from("product-images").upload(path,f,{upsert:false,contentType:f.type});if(error)throw error;return db.storage.from("product-images").getPublicUrl(path).data.publicUrl;};
+  const upload=async(value,prefix,max=5)=>{
+   if(!value)return value;
+   let file=null;
+   if(value.startsWith("data:"))file=fileFromData(value,prefix+".jpg");
+   else{
+    let url;try{url=new URL(value);}catch{return value;}
+    const marker="/storage/v1/object/public/product-images/";
+    const pos=url.pathname.indexOf(marker);
+    if(pos<0)return value;
+    const storagePath=decodeURIComponent(url.pathname.slice(pos+marker.length));
+    if(!storagePath.startsWith("homepage/drafts/"))return value;
+    const {data:blob,error}=await db.storage.from("product-images").download(storagePath);
+    if(error)throw new Error("Não foi possível preparar a imagem "+prefix+" para publicação: "+error.message);
+    const ext=(storagePath.split(".").pop()||"jpg").toLowerCase();
+    file=new File([blob],prefix+"."+ext,{type:blob.type||"image/"+(ext==="jpg"?"jpeg":ext)});
+   }
+   if(file.size>max*1024*1024)throw new Error("O arquivo "+prefix+" ultrapassa "+max+" MB.");
+   const ext=(file.name.split(".").pop()||"jpg").toLowerCase(),path="homepage/"+prefix+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+"."+ext;
+   const {error}=await db.storage.from("product-images").upload(path,file,{upsert:false,contentType:file.type||"image/jpeg"});
+   if(error)throw error;
+   return db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  };
   for(const k of ["theme_bg","theme_header","theme_surface","theme_primary","theme_details","theme_text","theme_secondary","theme_accent"])if(draft[k])payload[k]=draft[k];
   for(const [k,prefix,max] of [["logo_image","logo",5],["hero_image","banner",5],["decor_header_left","decorHeaderLeft",5],["decor_header_right","decorHeaderRight",5],["decor_hero_left_top","decorHeroFrameTop",20],["decor_hero_left_bottom","decorHeroFrameBottom",20]])if(k in draft)payload[k]=draft[k]===null?null:await upload(draft[k],prefix,max);
   if(Array.isArray(draft.shortcuts)){payload.shortcuts=[];for(let i=0;i<draft.shortcuts.length;i++){const item=draft.shortcuts[i],src=typeof item==="string"?item:item.image;payload.shortcuts.push({image:await upload(src,"carrossel-"+(i+1),5)});}}
