@@ -1596,6 +1596,7 @@ main.wrap#catalogArea{
 </section>
 <main class="wrap" id="catalogArea">
   <div class="catalog-heading"><h2>Todos os produtos</h2><p id="selectedCategoryName" aria-live="polite">Todos</p></div>
+  <p class="notice special-category-notice" id="specialCategoryNotice" hidden><strong>Atenção:</strong> As flores especiais desta categoria possuem um acréscimo no valor devido à maior complexidade de confecção e ao uso de mais materiais.</p>
   <nav class="tabs" id="tabs" aria-label="Categorias de produtos"></nav>
   <section class="favorites-tools" id="favoritesTools" aria-live="polite"><div class="favorites-tools-copy" id="favoritesToolsCopy">Meus favoritos<small>Seus produtos salvos ficam reunidos aqui.</small></div><div class="favorites-tools-actions"><button class="secondary" type="button" onclick="showAllProducts()">← Ver catálogo</button><button type="button" onclick="shareFavorites()">Compartilhar pelo WhatsApp</button></div></section>
   <div class="catalog-layout">
@@ -2136,11 +2137,13 @@ function renderProducts() {
     grid.innerHTML='<p class="notice empty-state">'+message+'</p>';
     return;
   }
+  const specialNotice=document.getElementById('specialCategoryNotice');
+  if(specialNotice)specialNotice.hidden=!(active==='Flores especiais'&&!favoritesOnly);
   let previousCategory='';
-  grid.innerHTML=(active==='Flores especiais'&&!favoritesOnly?'<p class="notice special-category-notice"><strong>Atenção:</strong> As flores especiais desta categoria possuem um acréscimo no valor devido à maior complexidade de confecção e ao uso de mais materiais.</p>':'')+displayList.map(p=>{
+  grid.innerHTML=displayList.map(p=>{
     const category=canonicalCategory(p.category)||'Outros produtos';
     const categoryHeading=active==='Todos'&&!favoritesOnly&&category!==previousCategory
-      ? '<div class="catalog-category-divider"><span>'+escapeProductText(category)+'</span></div>'
+      ? '<div class="catalog-category-divider"><span>'+escapeProductText(category)+'</span></div>'+(category==='Flores especiais'?'<p class="notice special-category-notice"><strong>Atenção:</strong> As flores especiais desta categoria possuem um acréscimo no valor devido à maior complexidade de confecção e ao uso de mais materiais.</p>':'')
       : '';
     previousCategory=category;
     const hasPromo=p.promo_active&&p.promo_price!==null&&p.promo_price!==undefined&&p.promo_price!==''&&Number.isFinite(Number(p.promo_price));
