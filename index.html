@@ -1272,6 +1272,31 @@ main.wrap#catalogArea{
   margin-top:0 !important;
   background:#fff9df !important;
 }
+@media(max-width:700px){
+  section.inspiration-band{
+    background:linear-gradient(
+      to bottom,
+      #fff8ed 0%,
+      #fff8ed calc(100% - clamp(22px, 6.95vw, 50px)),
+      #fff9df calc(100% - clamp(22px, 6.95vw, 50px)),
+      #fff9df 100%
+    ) !important;
+  }
+  section.inspiration-band .inspiration-bottom-decor{
+    display:block!important;
+    width:100vw!important;
+    max-width:100vw!important;
+    height:auto!important;
+    aspect-ratio:1080/150!important;
+    object-fit:contain!important;
+    object-position:center!important;
+    margin:12px 0 -1px!important;
+    position:relative!important;
+    left:50%!important;
+    transform:translateX(-50%)!important;
+    z-index:2!important;
+  }
+}
 </style>
 
 
