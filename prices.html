@@ -6,16 +6,7 @@
 <meta name="theme-color" content="#fff7d6">
 <meta name="description" content="Tabela de preços das flores artesanais da Giirassol Flores.">
 <title>Tabela de preços | Giirassol Flores</title>
-<style>
-:root{--bg:#fff7d6;--card:#fff;--ink:#284b2b;--muted:#647b55;--gold:#e5b900;--line:#e9dfad}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:26px 16px 34px;background:radial-gradient(ellipse at top,#fffdf2 0,#fff7d6 58%,#e8f0d9 100%);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);display:flex;justify-content:center}
-main{width:min(100%,460px)}header{text-align:center;margin:6px 0 24px}.sun{font-size:44px}h1{font-size:27px;margin:4px 0 8px;letter-spacing:-.5px}.subtitle{color:var(--muted);margin:0;font-size:14px}
-.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 8px 24px #6a842018}
-h2{font-size:18px;margin:0 0 14px;text-align:center}
-table{width:100%;border-collapse:collapse}th,td;padding:13px 10px;text-align:left;border-bottom:1px solid #f0e9c9}th{font-size:12px;color:var(--muted);font-weight:700}td:last-child,th:last-child{text-align:right}tbody tr:last-child td{border-bottom:0}td:last-child{font-weight:750;color:#587d28}
-.note{font-size:12px;line-height:1.5;color:var(--muted);margin:16px 2px 0;text-align:center}
-a.back{display:block;text-align:center;text-decoration:none;color:var(--ink);font-weight:700;background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin-top:14px}
-</style>
+<link rel="stylesheet" href="./css/precos.css">
 </head>
 <body><main>
 <header><div class="sun" aria-hidden="true">🌻</div><h1>Giirassol Flores</h1><p class="subtitle">Flores eternas feitas à mão</p></header>
@@ -49,14 +40,4 @@ a.back{display:block;text-align:center;text-decoration:none;color:var(--ink);fon
 <a class="back" href="./links.html">← Voltar aos links da Giirassol</a>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
-<script>
-(async()=>{try{
-  if(!window.supabase)return;
-  const db=window.supabase.createClient("https://plwtpqjdloziqgshyisn.supabase.co","sb_publishable_7fL4YZHParuDFtxctX1bcA_aOkEljcf");
-  const {data,error}=await db.from('bouquet_price_rules').select('first_flower,extra_flower,special_surcharge').eq('id',1).single();
-  if(error||!data)return;
-  const fmt=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  document.querySelectorAll('tbody tr').forEach((row,i)=>row.cells[1].textContent=fmt(Number(data.first_flower)+i*Number(data.extra_flower)));
-  const note=document.querySelector('.panel .note');if(note)note.textContent='Acima de 20 flores, cada unidade adicional continua somando '+fmt(data.extra_flower)+'. Flores da categoria “Flores especiais” têm acréscimo de '+fmt(data.special_surcharge)+' por flor, em qualquer composição. O valor é calculado automaticamente no carrinho.';
-}catch(error){console.warn('Tabela de preços local exibida.',error);}})();
-</script></body></html>
+<script src="./js/precos.js"></script></body></html>

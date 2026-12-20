@@ -1,0 +1,15 @@
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#fff9ef;color:#4d473b;font-family:Arial,sans-serif;display:grid;place-items:center;padding:20px}
+main{width:min(100%,560px);background:#fff;border:1px solid #eee3d0;border-radius:18px;padding:clamp(22px,5vw,38px);box-shadow:0 8px 28px #66502a12}
+.brand{text-align:center;color:#687c52;font:26px Georgia,serif;margin:0 0 8px}.sun{text-align:center;font-size:25px;margin-bottom:18px}
+h1{font:25px Georgia,serif;text-align:center;margin:0 0 10px;color:#687c52}p{line-height:1.5}.muted{color:#777;font-size:14px}
+#trackingResult{margin-top:18px}.status{font-weight:700;color:#315f42;font-size:18px}
+ul{padding-left:22px}li{margin:6px 0}.error{color:#9c352c}
+.timeline{display:grid;gap:0;margin:18px 0 22px;padding:4px 0}
+.step{display:grid;grid-template-columns:28px 1fr;gap:10px;min-height:58px;position:relative}
+.step:not(:last-child)::before{content:"";position:absolute;left:12px;top:25px;bottom:-2px;width:3px;background:#e8dfcf}
+.step.done:not(:last-child)::before{background:#6f8457}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid #d8cfbf;background:#fff;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:700;z-index:1}
+.step.done .dot{background:#6f8457;border-color:#6f8457}
+.step.current .dot{background:#c99a27;border-color:#c99a27;box-shadow:0 0 0 4px #f8edcf}
+.step-name{font-weight:600;padding-top:3px}.step.pending .step-name{color:#999;font-weight:400}
+.cancelled{padding:12px;border-radius:10px;background:#fff0ed;color:#9c352c;font-weight:600;margin:16px 0}

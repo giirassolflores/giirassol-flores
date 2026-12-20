@@ -9,6 +9,10 @@ Catálogo de flores e presentes artesanais feitos à mão, com painel administra
 - `acompanhar.html`: acompanhamento por código.
 - `links.html`: página de links.
 
+## Organização dos arquivos
+
+As páginas HTML contêm a estrutura e os atributos dos elementos; os estilos principais estão em `css/` e os scripts clássicos em `js/`. Os scripts mantêm a ordem de execução original, inclusive os módulos de cores, navegação e aparência do painel administrativo. Regras de estilo com atributos inline foram preservadas para evitar mudanças de layout. A versão do cliente Supabase foi padronizada.
+
 ## Regras comerciais (20/12/2026)
 
 - Primeira flor R$ 50,00; demais flores R$ 25,00 cada.
@@ -24,10 +28,10 @@ Catálogo de flores e presentes artesanais feitos à mão, com painel administra
 Com Node.js 18+ instalado, execute:
 
 ```sh
-node --test tests/pricing.test.cjs
+node --test tests/*.test.cjs
 ```
 
-O teste verifica o cálculo do carrinho usando o próprio código de `index.html`. Antes de publicar mudanças, revise também o fluxo de compra, a responsividade e o painel em ambiente separado.
+Os testes verificam os caminhos dos estilos e scripts, a sintaxe JavaScript e o cálculo do carrinho usando o próprio código de `js/catalogo.js`. Antes de publicar mudanças, revise também o fluxo de compra, a responsividade e o painel em ambiente separado.
 
 ## Banco de dados
 

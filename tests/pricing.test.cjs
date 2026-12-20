@@ -2,7 +2,7 @@ const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const html=readFileSync(join(__dirname,'..','index.html'),'utf8');
+const html=readFileSync(join(__dirname,'..','js','catalogo.js'),'utf8');
 const block=html.match(/let bouquetPriceRules=[\s\S]*?(?=function persist\(\))/);
 assert.ok(block,'Funções de preço não encontradas');
 const calculate=new Function('cart','products',block[0]+';return getCartPricing();');
