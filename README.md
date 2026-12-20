@@ -58,3 +58,8 @@ Checklist antes de publicar:
 - [ ] Revisar mudanças intencionais de layout e conferir a versão publicada, sem criar pedidos reais.
 
 A emulação automatizada não equivale à validação em todos os modelos físicos, sistemas operacionais ou navegadores incorporados. Antes de afirmar compatibilidade com um aparelho específico, testar nesse aparelho.
+
+## Exportações e recuperação
+O painel exporta as 13 tabelas públicas autorizadas em JSON, com contagem por tabela e versão do formato, ou pedidos/produtos em CSV. As exportações são feitas com a sessão administrativa, paginadas, e não geram arquivo parcial se uma consulta falhar. CSV protege textos que podem ser interpretados como fórmulas. O JSON não é um dump transacional nem permite restaurar diretamente todo o projeto: não contém esquema SQL, Auth, dados privados ou binários do Storage. Não publicar arquivos com dados reais no GitHub. Para recuperação completa, manter dump de esquema e dados com ferramentas oficiais do Supabase, cópia independente do Storage e testar restauração em ambiente isolado. No plano gratuito, manter cópias externas periódicas. Não importar dados sobre produção sem revisão e confirmação.
+
+Para a recuperação de senha, a URL autorizada no Supabase Auth deve ser `https://giirassolflores.github.io/giirassol-flores/admin.html`. Conferir Site URL e lista de Redirect URLs no painel Supabase antes de testar envio de e-mail real. Nunca usar a senha de produção em testes automatizados.

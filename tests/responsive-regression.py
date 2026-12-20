@@ -54,6 +54,11 @@ with sync_playwright() as pw:
             if name=='admin.html' and query:
                 page.locator('#app').wait_for(state='visible')
             verify(page,f'{key} {name}{query}')
+            if name=='admin.html' and not query:
+                page.locator('#recoverAdminBtn').click()
+                page.wait_for_function('window.qaRecovery!==undefined')
+                if page.evaluate('qaRecovery.options.redirectTo')!='https://giirassolflores.github.io/giirassol-flores/admin.html':
+                    failures.append([key,'wrong recovery redirect'])
             if name=='admin.html' and query:
                 menu=page.locator('#adminMenuToggle')
                 search=page.locator('#adminQuickSearch')
@@ -94,6 +99,8 @@ with sync_playwright() as pw:
                         failures.append([key,panel,'panel hidden'])
                     verify(page,f'{key} admin/{panel}')
             if name=='index.html':
+                result=page.evaluate("""()=>{const input=document.getElementById('mobileSearchInput');input.value='flór comum';renderProducts();const ok=document.getElementById('products').textContent.includes('Flor comum de teste')&&!document.getElementById('products').textContent.includes('Flor especial de teste');input.value='';renderProducts();return ok;}""")
+                if not result:failures.append([key,'accent-insensitive catalog search'])
                 detail=page.locator('#products button[aria-label="Ver detalhes de Flor comum de teste"]').first
                 detail.click()
                 verify(page,f'{key} product dialog')
@@ -132,6 +139,44 @@ with sync_playwright() as pw:
         if payload['status']!='em_producao' or payload['payment_status']!='parcial' or payload['amount_received']!=25 or payload['payment_received_via']!='Pix':
             failures.append([key,'order save payload',payload])
         verify(page,f'{key} saved order')
+        # Month-end navigation must not skip February.
+        page.evaluate("gfAgendaMonth=new Date(2027,0,31)")
+        page.locator('#agendaNext').click()
+        if 'fevereiro' not in page.locator('#agendaMonthLabel').inner_text().lower():
+            failures.append([key,'month-end agenda navigation'])
+        # Export actual fictitious records, not a production dump.
+        if menu.is_visible():menu.click()
+        page.locator('#adminNav button[data-panel="backup"]').click()
+        page.evaluate('window.qaFailBackup=true')
+        page.locator('#downloadFullBackup').click()
+        page.wait_for_function("document.getElementById('backupStatus').textContent.includes('Nenhum arquivo parcial')")
+        page.evaluate('window.qaFailBackup=false')
+        with page.expect_download() as downloaded:
+            page.locator('#downloadFullBackup').click()
+        backup=json.loads(Path(downloaded.value.path()).read_text())
+        if len(backup['tables'])!=13 or backup['counts']['orders']!=1 or backup['tables']['orders'][0]['status']!='em_producao':
+            failures.append([key,'backup content'])
+        with page.expect_download() as downloaded:
+            page.locator('#exportProductsCsv').click()
+        if 'Flor comum de teste' not in Path(downloaded.value.path()).read_text():
+            failures.append([key,'products CSV content'])
+        with page.expect_download() as downloaded:
+            page.locator('#exportOrdersCsv').click()
+        if 'Cliente fictícia de teste' not in Path(downloaded.value.path()).read_text():
+            failures.append([key,'orders CSV content'])
+        verify(page,f'{key} exported backup')
+        image_ok=page.evaluate("""async()=>{const bytes=new Uint8Array(210000);const fake=new File([bytes],"invalid.jpg",{type:"image/jpeg"});return await optimizeNewPhoto(fake)===fake;}""")
+        if not image_ok:failures.append([key,'photo fallback'])
+        # Auth reset form is visible only in a verified simulated recovery session.
+        page.goto(f'{origin}/depois/admin.html?qaadmin=1#type=recovery',wait_until='domcontentloaded')
+        page.locator('#recoveryPanel').wait_for()
+        if page.locator('#app').is_visible():failures.append([key,'admin visible during recovery'])
+        page.locator('#newAdminPassword').fill('teste1234')
+        page.locator('#confirmAdminPassword').fill('diferente')
+        page.locator('#saveAdminPassword').click()
+        if 'repita' not in page.locator('#recoveryMsg').inner_text():failures.append([key,'password confirmation'])
+        verify(page,f'{key} recovery form')
+
         if errors: failures.append([key,'JS errors',errors])
         context.close()
         print(f'{key}: validated',flush=True)

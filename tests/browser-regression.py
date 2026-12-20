@@ -23,7 +23,7 @@ const products=[
 {id:4,name:'Produto indisponível',category:'Pelúcias',price:25,active:true,available:false,image:'images/4.jpeg',sort_order:4,stock_quantity:0}
 ];
 const settings={id:1,whatsapp:'5500000000000',instagram:'teste',lead_time:'2 a 7 dias',hero_title:'Flores artesanais',hero_subtitle:'Presentes feitos à mão',hero_button_text:'Ver produtos',hero_button_link:'#products',shortcuts:[],seasonal_campaigns:[],theme_bg:'#fff9ef',theme_surface:'#ffffff',theme_primary:'#687c52',theme_accent:'#f5e6b8',theme_text:'#4d473b',theme_header:'#fff8e9',theme_secondary:'#877d6b',theme_details:'#687c52'};
-const data={products,store_settings:[settings],bouquet_price_rules:[{first_flower:50,extra_flower:25,special_surcharge:10}],customer_reviews:[],orders:[],order_events:[],coupons:[],loyalty_transactions:[],customer_profiles:[],product_waitlist:[],product_stock_movements:[]};
+const data={products,store_settings:[settings],bouquet_price_rules:[{id:1,first_flower:50,extra_flower:25,special_surcharge:10}],customer_reviews:[],orders:[],order_events:[],coupons:[],loyalty_transactions:[],customer_profiles:[],product_waitlist:[],product_stock_movements:[]};
 if(location.search.includes('qaorders')) data.orders.push({
  id:'qa-order-1',order_number:971,created_at:'2026-12-20T10:00:00Z',status:'recebido',
  customer_name:'Cliente fictícia de teste',customer_phone:'5500000000000',
@@ -36,10 +36,10 @@ window.qaCalls=[];
 const client={
  from(table){
   let result=data[table]||[],single=false,write=false,updatePayload=null;
-  const q={select(){return q},eq(k,v){result=result.filter(x=>x[k]===v);return q},order(){return q},limit(){return q},range(){return q},in(){return q},gte(){return q},lte(){return q},maybeSingle(){single=true;return q},single(){single=true;return q},insert(payload){window.qaCalls.push({table,payload});if(table==='orders')localStorage.setItem('qa_order_payload',JSON.stringify(payload));write=true;return q},update(payload){window.qaCalls.push({table,payload});updatePayload=payload;write=true;return q},upsert(){write=true;return q},delete(){write=true;return q},then(resolve,reject){if(updatePayload&&table==='orders'&&window.qaRejectOrder)return Promise.reject(new Error('Falha de conexão simulada')).then(resolve,reject);if(updatePayload&&table==='orders'&&!window.qaFailOrder&&location.search.includes('qaorders'))result.forEach(row=>Object.assign(row,updatePayload));return Promise.resolve({data:write?null:single?(result[0]||null):result,error:write&&table==='orders'&&window.qaFailOrder?{message:'Falha simulada'}:null}).then(resolve,reject)}};return q;
+  const q={select(){return q},eq(k,v){result=result.filter(x=>x[k]===v);return q},order(){return q},limit(){return q},range(a,b){result=result.slice(a,b+1);return q},in(){return q},gte(){return q},lte(){return q},maybeSingle(){single=true;return q},single(){single=true;return q},insert(payload){window.qaCalls.push({table,payload});if(table==='orders')localStorage.setItem('qa_order_payload',JSON.stringify(payload));write=true;return q},update(payload){window.qaCalls.push({table,payload});updatePayload=payload;write=true;return q},upsert(){write=true;return q},delete(){write=true;return q},then(resolve,reject){if(window.qaFailBackup&&table==='order_photos')return Promise.resolve({data:null,error:{message:'Falha simulada de exportação'}}).then(resolve,reject);if(updatePayload&&table==='orders'&&window.qaRejectOrder)return Promise.reject(new Error('Falha de conexão simulada')).then(resolve,reject);if(updatePayload&&table==='orders'&&!window.qaFailOrder&&location.search.includes('qaorders'))result.forEach(row=>Object.assign(row,updatePayload));return Promise.resolve({data:write?null:single?(result[0]||null):result,error:write&&table==='orders'&&window.qaFailOrder?{message:'Falha simulada'}:null}).then(resolve,reject)}};return q;
  },
  rpc(name,args){if(name==='get_order_tracking')return Promise.resolve({data:{customer_name:'Cliente',status:'em_producao',status_updated_at:'2026-12-20T10:00:00Z',created_at:'2026-12-20T10:00:00Z',items:[{name:'Flor de teste',quantity:2}]},error:null});if(name==='validate_store_coupon')return Promise.resolve({data:args.p_code==='TESTE'?{code:'TESTE',discount_type:'fixed',discount_value:5}:null,error:null});return Promise.resolve({data:null,error:null});},
- auth:{getSession:async()=>({data:{session:location.search.includes('qaadmin')?{user:{email:__OWNER__}}:null},error:null}),getUser:async()=>({data:{user:{email:__OWNER__}}}),signOut:async()=>({error:null}),signInWithPassword:async()=>({error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+ auth:{getSession:async()=>({data:{session:location.search.includes('qaadmin')?{user:{email:__OWNER__}}:null},error:null}),getUser:async()=>({data:{user:{email:__OWNER__}}}),signOut:async()=>({error:null}),signInWithPassword:async()=>({error:null}),resetPasswordForEmail:async(email,options)=>{window.qaRecovery={email,options};return {error:null}},updateUser:async()=>({error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
  storage:{from(){return {getPublicUrl(){return {data:{publicUrl:'images/1.jpeg'}}}}}}
 }; window.supabase={createClient:()=>client};
 })();
@@ -135,6 +135,12 @@ def main():
                 old,new=variants
                 # Check rule totals, layout and all significant visible controls at same viewport.
                 equal=({k:v for k,v in old[0].items() if k!='rules'}=={k:v for k,v in new[0].items() if k!='rules'}) if name=='index.html' else old[0]==new[0]
+                if name=='admin.html' and not query:
+                    # Intentional login change: recovery button adds vertical height, but existing controls retain geometry.
+                    def login_metrics(m):
+                        return {**{k:v for k,v in m.items() if k not in ('height','elements')},
+                                'elements':[e[:7]+['height intentionally changed']+e[8:] if e[0]=='MAIN' or e[1]=='login' else e for e in m['elements'] if e[1]!='recoverAdminBtn']}
+                    equal=login_metrics(old[0])==login_metrics(new[0]) and 25 <= new[0]['height']-old[0]['height'] <= 80
                 print(json.dumps({'page':name,'mode':query or 'public','width':width,'same_layout':equal,'old_rules':old[0]['rules'],'new_rules':new[0]['rules'],'old_errors':old[1],'new_errors':new[1]},ensure_ascii=False),flush=True)
                 if not equal:
                     diffs={k:[old[0][k],new[0][k]] for k in old[0] if old[0][k]!=new[0][k] and k!='elements'}
