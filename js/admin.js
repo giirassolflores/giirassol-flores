@@ -13,20 +13,70 @@ function adminRuntimeNotice(text){
 }
 window.addEventListener("error",event=>{if(!event.error&&event.target&&event.target!==window)return;console.error("Erro inesperado no painel",event.error||event.message);adminRuntimeNotice("O painel encontrou um erro inesperado. Recarregue a seção e tente novamente. Se persistir, confira o console do navegador.");});
 window.addEventListener("unhandledrejection",event=>{console.error("Operação não concluída no painel",event.reason);const detail=event.reason&&event.reason.message?event.reason.message:"Falha inesperada";adminRuntimeNotice("Uma operação não foi concluída: "+detail+". Confira os dados e tente novamente.");});
+const ADMIN_REDIRECT="https://giirassolflores.github.io/giirassol-flores/admin.html";
+let recoveryMode=new URLSearchParams(location.hash.slice(1)).get("type")==="recovery";
+function isOwner(user){return (user?.email||"").toLowerCase()===OWNER;}
+async function verifiedOwner(){
+ const {data,error}=await db.auth.getUser();if(error)throw error;
+ return isOwner(data?.user);
+}
+function showApp(){$("recoveryPanel").classList.add("hidden");$("login").classList.add("hidden");$("app").classList.remove("hidden");loadAll()}
+function showRecovery(){$("login").classList.add("hidden");$("app").classList.add("hidden");$("recoveryPanel").classList.remove("hidden");$("newAdminPassword").focus();}
 async function checkSession(){
  try{
   const {data:{session},error}=await db.auth.getSession();if(error)throw error;
-  if(session){
-   if((session.user.email||"").toLowerCase()!==OWNER){await db.auth.signOut();message("loginMsg","Esta conta não tem permissão para administrar a loja.");return}
-   showApp();
-  }
+  if(!session)return;
+  if(!await verifiedOwner()){await db.auth.signOut();message("loginMsg","Esta conta não tem permissão para administrar a loja.");return;}
+  if(recoveryMode)showRecovery();else showApp();
  }catch(error){console.error("Falha ao verificar sessão",error);message("loginMsg","Não foi possível verificar seu acesso. Confira sua conexão e tente novamente.");}
 }
-function showApp(){$("login").classList.add("hidden");$("app").classList.remove("hidden");loadAll()}
-$("loginBtn").onclick=async()=>{message("loginMsg","Verificando acesso...");const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){message("loginMsg","Não foi possível entrar. Confira o e-mail e a senha.");return}const {data:{user}}=await db.auth.getUser();if((user?.email||"").toLowerCase()!==OWNER){await db.auth.signOut();message("loginMsg","Esta conta não tem permissão para administrar a loja.");return}showApp()};
-$("signupBtn").onclick=async()=>{const email=$("email").value.trim().toLowerCase();if(email!==OWNER){message("loginMsg","Use o e-mail autorizado da proprietária.");return}if(!$("password").value||$("password").value.length<8){message("loginMsg","Crie uma senha com pelo menos 8 caracteres.");return}message("loginMsg","Enviando confirmação para seu e-mail...");const redirect="https://eugiselett-cpu.github.io/giirassol-flores/admin.html";let {error}=await db.auth.signUp({email,password:$("password").value,options:{emailRedirectTo:redirect}});if(error&&/already registered|already been registered|user already/i.test(error.message)){const resent=await db.auth.resend({type:"signup",email,options:{emailRedirectTo:redirect}});error=resent.error}message("loginMsg",error?"Não foi possível enviar a confirmação: "+error.message:"Pronto! Confira sua caixa de entrada e use o e-mail mais recente. Depois volte aqui para entrar.")};
+db.auth.onAuthStateChange(event=>{
+ if(event==="PASSWORD_RECOVERY"){recoveryMode=true;setTimeout(()=>checkSession(),0);}
+});
+async function authAction(id,task){
+ const button=$(id);if(button.disabled)return;
+ button.disabled=true;
+ try{await task();}catch{message("loginMsg","Não foi possível concluir. Confira sua conexão e tente novamente.");}
+ finally{button.disabled=false;}
+}
+$("loginBtn").onclick=()=>authAction("loginBtn",async()=>{
+ message("loginMsg","Verificando acesso...");
+ const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error){message("loginMsg","Não foi possível entrar. Confira o e-mail e a senha.");return;}
+ $("password").value="";
+ if(!await verifiedOwner()){await db.auth.signOut();message("loginMsg","Esta conta não tem permissão para administrar a loja.");return;}
+ recoveryMode=false;showApp();
+});
+$("signupBtn").onclick=()=>authAction("signupBtn",async()=>{
+ const email=$("email").value.trim().toLowerCase();
+ if(email!==OWNER){message("loginMsg","Use o e-mail autorizado da proprietária.");return;}
+ if($("password").value.length<8){message("loginMsg","Crie uma senha com pelo menos 8 caracteres.");return;}
+ message("loginMsg","Enviando confirmação para seu e-mail...");
+ let {error}=await db.auth.signUp({email,password:$("password").value,options:{emailRedirectTo:ADMIN_REDIRECT}});
+ if(error&&/already registered|already been registered|user already/i.test(error.message))({error}=await db.auth.resend({type:"signup",email,options:{emailRedirectTo:ADMIN_REDIRECT}}));
+ message("loginMsg",error?"Não foi possível enviar a confirmação. Confira o e-mail e tente novamente.":"Confira sua caixa de entrada e use o e-mail mais recente. Depois volte aqui para entrar.");
+});
+$("recoverAdminBtn").onclick=()=>authAction("recoverAdminBtn",async()=>{
+ const email=$("email").value.trim().toLowerCase();
+ if(email!==OWNER){message("loginMsg","Use o e-mail autorizado da proprietária.");return;}
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:ADMIN_REDIRECT});
+ message("loginMsg",error?"Não foi possível solicitar a recuperação. Tente novamente mais tarde.":"Confira seu e-mail para continuar a recuperação de senha.");
+});
+$("saveAdminPassword").onclick=async()=>{
+ const btn=$("saveAdminPassword"),password=$("newAdminPassword").value;
+ if(btn.disabled)return;
+ if(password.length<8||password!==$("confirmAdminPassword").value){message("recoveryMsg","Use pelo menos 8 caracteres e repita a mesma senha.");return;}
+ btn.disabled=true;
+ try{
+  if(!recoveryMode||!await verifiedOwner())throw Error("Sessão inválida");
+  const {error}=await db.auth.updateUser({password});if(error)throw error;
+  $("newAdminPassword").value="";$("confirmAdminPassword").value="";
+  recoveryMode=false;await db.auth.signOut();location.assign(ADMIN_REDIRECT);
+ }catch{message("recoveryMsg","Não foi possível atualizar a senha. Solicite outro link se necessário.");}
+ finally{btn.disabled=false;}
+};
 $("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
-$("logout").onclick=()=>db.auth.signOut().then(()=>location.reload());
+$("logout").onclick=()=>db.auth.signOut().then(({error})=>{if(error)throw error;location.reload()}).catch(()=>adminRuntimeNotice("Não foi possível sair. Tente novamente."));
 
 
 let loyaltyRows=[];
@@ -391,7 +441,7 @@ document.addEventListener("change",e=>{if(e.target&&e.target.id==="productPerfor
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="refreshProductPerformance")renderProductPerformance(window.gfOrdersCache||[]);});
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="refreshSmartAlerts")renderSmartAlerts(window.gfOrdersCache||[],typeof crmCustomers!=="undefined"?crmCustomers:[]);});
 function moneyAdmin(value){return "R$ "+Number(value||0).toFixed(2).replace(".",",");}
-let gfAgendaMonth=new Date();
+let gfAgendaMonth=new Date();gfAgendaMonth.setDate(1);
 function renderAgenda(orders){
  const box=$("agendaCalendar"),label=$("agendaMonthLabel"),upcoming=$("agendaUpcoming");if(!box||!label)return;
  const data=(Array.isArray(orders)?orders:[]).filter(o=>o.status!=="cancelado"&&o.status!=="entregue");
@@ -432,21 +482,22 @@ function openAgendaOrder(orderId){
 $("agendaCalendar")?.addEventListener("click",e=>{const btn=e.target.closest("[data-agenda-order]");if(btn)openAgendaOrder(btn.dataset.agendaOrder);});
 $("agendaUpcoming")?.addEventListener("click",e=>{const btn=e.target.closest("[data-agenda-order]");if(btn)openAgendaOrder(btn.dataset.agendaOrder);});
 
-$("agendaPrev").onclick=()=>{gfAgendaMonth.setMonth(gfAgendaMonth.getMonth()-1);renderAgenda(window.gfOrdersCache||[])};
-$("agendaNext").onclick=()=>{gfAgendaMonth.setMonth(gfAgendaMonth.getMonth()+1);renderAgenda(window.gfOrdersCache||[])};
+$("agendaPrev").onclick=()=>{gfAgendaMonth=new Date(gfAgendaMonth.getFullYear(),gfAgendaMonth.getMonth()-1,1);renderAgenda(window.gfOrdersCache||[])};
+$("agendaNext").onclick=()=>{gfAgendaMonth=new Date(gfAgendaMonth.getFullYear(),gfAgendaMonth.getMonth()+1,1);renderAgenda(window.gfOrdersCache||[])};
 
 let activeOrderQuickFilter="all";
 function orderLocalDateKey(date=new Date()){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
 function applyOrderFilters(){
  const root=$("ordersAdminList");if(!root)return;
- const q=($("orderSearch")?.value||"").trim().toLocaleLowerCase("pt-BR");
+ const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
+ const q=norm($("orderSearch")?.value).trim();
  const st=$("orderStatusFilter")?.value||"",pay=$("orderPaymentFilter")?.value||"",sort=$("orderSort")?.value||"priority";
  const today=orderLocalDateKey(),cards=[...root.querySelectorAll(".order-admin-card")];
  const getPriority=card=>{const status=card.dataset.status||"",delivery=card.dataset.delivery||"",payment=card.dataset.payment||"pendente";if(status==="cancelado"||status==="entregue")return 9;if(delivery&&delivery<today)return 0;if(delivery===today)return 1;if(payment!=="pago")return 2;if(status==="em_producao")return 3;if(status==="pronto")return 4;return 5;};
  cards.forEach(card=>{
   const status=card.dataset.status||"",delivery=card.dataset.delivery||"",payment=card.dataset.payment||"pendente";
   const phone=String(card.dataset.customerPhone||"").replace(/\\D/g,"");
-  const textMatch=!q||card.textContent.toLocaleLowerCase("pt-BR").includes(q)||phone.includes(q);
+  const textMatch=!q||norm(card.textContent).includes(q)||phone.includes(q);
   const quick=activeOrderQuickFilter==="all"||(activeOrderQuickFilter==="overdue"&&delivery&&delivery<today&&!["entregue","cancelado"].includes(status))||(activeOrderQuickFilter==="today"&&delivery===today&&!["entregue","cancelado"].includes(status))||(activeOrderQuickFilter==="production"&&status==="em_producao")||(activeOrderQuickFilter==="payment"&&payment!=="pago"&&status!=="cancelado");
   card.hidden=!(textMatch&&quick&&(!st||status===st)&&(!pay||payment===pay));
  });
@@ -595,13 +646,28 @@ $("addReview").onclick=async()=>{
   btn.disabled=false;
 };
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-$("addProduct").onclick=async()=>{const name=$("newName").value.trim(),category=$("newCategory").value,price=$("newPrice").value,description=$("newDescription").value.trim(),file=$("newPhoto").files[0];if(category!=="Buquês")$("newBouquetColor").checked=false;if(!name){message("addMsg","Digite o nome do produto.");return}if(price!==""&&(!Number.isFinite(Number(price))||Number(price)<0)){message("addMsg","Confira o preço informado.");return}const stockInput=$("newStock").value;if(stockInput!==""&&(!Number.isInteger(Number(stockInput))||Number(stockInput)<0)){message("addMsg","Informe uma quantidade inteira igual ou maior que zero, ou deixe vazio para não controlar.");return}if(file&&file.size>5*1024*1024){message("addMsg","A foto deve ter até 5 MB.");return}const btn=$("addProduct");btn.disabled=true;message("addMsg","Adicionando...");let image=null;if(file){const ext=file.name.split(".").pop().toLowerCase(),path="novo-"+Date.now()+"."+ext;const {error:upErr}=await db.storage.from("product-images").upload(path,file,{upsert:true,contentType:file.type});if(upErr){message("addMsg","Erro ao enviar foto: "+upErr.message);btn.disabled=false;return}image=db.storage.from("product-images").getPublicUrl(path).data.publicUrl}const sort_order=products.reduce((m,p)=>Math.max(m,Number(p.sort_order)||0),0)+1;const {error}=await db.from("products").insert({name,category,description:description||null,price:price===""?null:Number(price),stock_quantity:$("newStock").value===""?null:Number($("newStock").value),image:image||"",active:$("newActive").checked,featured:$("newFeatured").checked,allow_bouquet_color_choice:category==="Buquês"&&$("newBouquetColor").checked,sort_order});if(error){message("addMsg","Não foi possível adicionar: "+error.message);btn.disabled=false;return}$("newName").value="";$("newPrice").value="";$("newStock").value="";$("newDescription").value="";$("newPhoto").value="";$("newActive").checked=true;$("newFeatured").checked=false;$("newBouquetColor").checked=false;$("newBouquetColorWrap").style.display="none";await loadProducts();message("addMsg","Produto adicionado! Ele já foi enviado ao catálogo.");btn.disabled=false};
+/* Redimensiona apenas novas fotografias JPEG grandes; não altera arquivos existentes nem PNG com transparência. */
+async function optimizeNewPhoto(file){
+ if(!file||file.type!=="image/jpeg"||file.size<200*1024)return file;
+ let url;
+ try{
+  url=URL.createObjectURL(file);
+  const img=new Image();img.src=url;await img.decode();
+  const ratio=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+  canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.86));
+  return blob&&blob.size<file.size?new File([blob],file.name,{type:"image/jpeg",lastModified:file.lastModified}):file;
+ }catch{return file;}finally{if(url)URL.revokeObjectURL(url);}
+}
+$("addProduct").onclick=async()=>{const name=$("newName").value.trim(),category=$("newCategory").value,price=$("newPrice").value,description=$("newDescription").value.trim(),file=$("newPhoto").files[0];if(category!=="Buquês")$("newBouquetColor").checked=false;if(!name){message("addMsg","Digite o nome do produto.");return}if(price!==""&&(!Number.isFinite(Number(price))||Number(price)<0)){message("addMsg","Confira o preço informado.");return}const stockInput=$("newStock").value;if(stockInput!==""&&(!Number.isInteger(Number(stockInput))||Number(stockInput)<0)){message("addMsg","Informe uma quantidade inteira igual ou maior que zero, ou deixe vazio para não controlar.");return}if(file&&file.size>5*1024*1024){message("addMsg","A foto deve ter até 5 MB.");return}const btn=$("addProduct");btn.disabled=true;message("addMsg","Adicionando...");let image=null;if(file){const ext=file.name.split(".").pop().toLowerCase(),path="novo-"+Date.now()+"."+ext;const {error:upErr}=await db.storage.from("product-images").upload(path,await optimizeNewPhoto(file),{upsert:true,contentType:file.type});if(upErr){message("addMsg","Erro ao enviar foto: "+upErr.message);btn.disabled=false;return}image=db.storage.from("product-images").getPublicUrl(path).data.publicUrl}const sort_order=products.reduce((m,p)=>Math.max(m,Number(p.sort_order)||0),0)+1;const {error}=await db.from("products").insert({name,category,description:description||null,price:price===""?null:Number(price),stock_quantity:$("newStock").value===""?null:Number($("newStock").value),image:image||"",active:$("newActive").checked,featured:$("newFeatured").checked,allow_bouquet_color_choice:category==="Buquês"&&$("newBouquetColor").checked,sort_order});if(error){message("addMsg","Não foi possível adicionar: "+error.message);btn.disabled=false;return}$("newName").value="";$("newPrice").value="";$("newStock").value="";$("newDescription").value="";$("newPhoto").value="";$("newActive").checked=true;$("newFeatured").checked=false;$("newBouquetColor").checked=false;$("newBouquetColorWrap").style.display="none";await loadProducts();message("addMsg","Produto adicionado! Ele já foi enviado ao catálogo.");btn.disabled=false};
 $("stockMovementProduct")?.addEventListener("change",renderStockMovementHistory);$("refreshStockMovements")?.addEventListener("click",loadStockMovements);$("stockMovementFrom")?.addEventListener("change",renderStockMovementHistory);$("stockMovementTo")?.addEventListener("change",renderStockMovementHistory);$("exportStockMovements")?.addEventListener("click",exportStockMovements);
 $("productCategoryFilter")?.addEventListener("change",render);$("newCategory").addEventListener("change",()=>{$("newBouquetColorWrap").style.display=$("newCategory").value==="Buquês"?"block":"none";$("newBouquetColorWrap").style.margin="8px 0 12px";if($("newCategory").value!=="Buquês")$("newBouquetColor").checked=false;});$("search").oninput=render;
 $("products").addEventListener("click",async e=>{const row=e.target.closest(".product");if(!row)return;const p=products.find(x=>x.id===Number(row.dataset.id));if(e.target.closest(".product-delete")){if(!p)return;const confirmation=prompt("EXCLUSÃO PERMANENTE\\n\\nO produto \""+p.name+"\" será apagado definitivamente do catálogo. O histórico de pedidos será preservado, mas esta ação não pode ser desfeita.\\n\\nDigite EXCLUIR para confirmar:");if(confirmation!=="EXCLUIR")return;const button=e.target.closest(".product-delete");button.disabled=true;button.textContent="Excluindo...";try{const {error:waitlistError}=await db.from("product_waitlist").update({product_id:null}).eq("product_id",p.id);if(waitlistError)throw new Error("Não foi possível preservar os avisos de interesse: "+waitlistError.message);const {error}=await db.from("products").delete().eq("id",p.id);if(error)throw error;let imageCleanupWarning="";const imageMarker="/storage/v1/object/public/product-images/",imageUrl=String(p.image||""),imageMarkerAt=imageUrl.indexOf(imageMarker);if(imageMarkerAt>=0){const imagePath=decodeURIComponent(imageUrl.slice(imageMarkerAt+imageMarker.length).split(/[?#]/)[0]);const {error:imageError}=await db.storage.from("product-images").remove([imagePath]);if(imageError)imageCleanupWarning=" O produto foi apagado, mas a foto antiga não pôde ser removida do armazenamento: "+imageError.message;}await loadProducts();alert("Produto \""+p.name+"\" excluído permanentemente."+imageCleanupWarning);}catch(error){console.error("Falha ao excluir produto",error);alert("Não foi possível excluir o produto: "+(error.message||error));button.disabled=false;button.textContent="Excluir permanentemente";}return;}if(e.target.closest(".product-edit-toggle")){const editor=row.querySelector(".product-editor"),button=e.target.closest(".product-edit-toggle"),opening=editor.classList.contains("hidden");editor.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"Fechar":"Editar";return;}if(e.target.closest(".product-cancel-edit")){const editor=row.querySelector(".product-editor"),button=row.querySelector(".product-edit-toggle");editor.classList.add("hidden");button.setAttribute("aria-expanded","false");button.textContent="Editar";return;}if(e.target.closest(".product-details-toggle")){const panel=row.querySelector(".product-detail"),button=e.target.closest(".product-details-toggle"),opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"Ocultar ficha":"Ver ficha completa";if(opening)renderProductDetail(p.id,panel);return;}if(e.target.closest(".product-details-close")){const panel=row.querySelector(".product-detail"),button=row.querySelector(".product-details-toggle");panel.classList.add("hidden");button.setAttribute("aria-expanded","false");button.textContent="Ver ficha completa";return;}if(e.target.classList.contains("save")){const name=row.querySelector(".name").value.trim(),category=row.querySelector(".category").value,description=row.querySelector(".description").value.trim(),sortOrder=row.querySelector(".sort-order").value,price=row.querySelector(".price").value,promo_active=row.querySelector(".promo").checked,promo_price=row.querySelector(".promoPrice").value,active=row.querySelector(".active").checked,available=row.querySelector(".available").checked,featured=row.querySelector(".featured").checked,allow_bouquet_color_choice=category==="Buquês"&&!!row.querySelector(".bouquet-color")?.checked;if(!name){alert("Informe o nome do produto.");return}if(sortOrder===""||!Number.isInteger(Number(sortOrder))||Number(sortOrder)<0){alert("Informe uma ordem inteira igual ou maior que zero.");return}const stockValue=row.querySelector(".stock").value;if(stockValue!==""&&(!Number.isInteger(Number(stockValue))||Number(stockValue)<0)){alert("Informe uma quantidade inteira igual ou maior que zero, ou deixe vazio para não controlar.");return}const {error}=await db.from("products").update({name,category,description:description||null,sort_order:Number(sortOrder),stock_quantity:stockValue===""?null:Number(stockValue),price:price===""?null:Number(price),promo_active,promo_price:promo_price===""?null:Number(promo_price),active,available,featured,allow_bouquet_color_choice,updated_at:new Date().toISOString()}).eq("id",p.id);if(error){alert("Não foi possível salvar: "+error.message);return}message("settingsMsg","");await loadProducts();alert("Produto atualizado!")}
 });
-$("products").addEventListener("change",async e=>{if(!e.target.classList.contains("photo"))return;const row=e.target.closest(".product"),p=products.find(x=>x.id===Number(row.dataset.id)),file=e.target.files[0];if(!file)return;if(file.size>5*1024*1024){alert("A foto deve ter até 5 MB.");return}const ext=file.name.split(".").pop().toLowerCase(),path=p.id+"-"+Date.now()+"."+ext;const {error:upErr}=await db.storage.from("product-images").upload(path,file,{upsert:true,contentType:file.type});if(upErr){alert("Erro ao enviar foto: "+upErr.message);return}const {data}=db.storage.from("product-images").getPublicUrl(path);const {error}=await db.from("products").update({image:data.publicUrl,updated_at:new Date().toISOString()}).eq("id",p.id);if(error){alert("Foto enviada, mas não foi possível vincular ao produto: "+error.message);return}await loadProducts();alert("Foto atualizada!")});
-function setPreview(id,url){const img=$(id);if(!img)return;if(url){img.src=url;img.style.display="block"}else{img.removeAttribute("src");img.style.display="none"}}async function uploadHomepageImage(file,prefix,maxSizeMB=5){if(!file)return null;if(file.size>maxSizeMB*1024*1024)throw new Error("Este arquivo deve ter até "+maxSizeMB+" MB.");const ext=(file.name.split(".").pop()||"jpg").toLowerCase();const path="homepage/"+prefix+"-"+Date.now()+"."+ext;const {error}=await db.storage.from("product-images").upload(path,file,{upsert:true,contentType:file.type});if(error)throw error;return db.storage.from("product-images").getPublicUrl(path).data.publicUrl}$("logoFile").addEventListener("change",e=>{const f=e.target.files[0];if(f)setPreview("logoPreview",URL.createObjectURL(f))});
+$("products").addEventListener("change",async e=>{if(!e.target.classList.contains("photo"))return;const row=e.target.closest(".product"),p=products.find(x=>x.id===Number(row.dataset.id)),file=e.target.files[0];if(!file)return;if(file.size>5*1024*1024){alert("A foto deve ter até 5 MB.");return}const ext=file.name.split(".").pop().toLowerCase(),path=p.id+"-"+Date.now()+"."+ext;const {error:upErr}=await db.storage.from("product-images").upload(path,await optimizeNewPhoto(file),{upsert:true,contentType:file.type});if(upErr){alert("Erro ao enviar foto: "+upErr.message);return}const {data}=db.storage.from("product-images").getPublicUrl(path);const {error}=await db.from("products").update({image:data.publicUrl,updated_at:new Date().toISOString()}).eq("id",p.id);if(error){alert("Foto enviada, mas não foi possível vincular ao produto: "+error.message);return}await loadProducts();alert("Foto atualizada!")});
+function setPreview(id,url){const img=$(id);if(!img)return;if(url){img.src=url;img.style.display="block"}else{img.removeAttribute("src");img.style.display="none"}}async function uploadHomepageImage(file,prefix,maxSizeMB=5){if(!file)return null;if(file.size>maxSizeMB*1024*1024)throw new Error("Este arquivo deve ter até "+maxSizeMB+" MB.");const ext=(file.name.split(".").pop()||"jpg").toLowerCase();const path="homepage/"+prefix+"-"+Date.now()+"."+ext;const {error}=await db.storage.from("product-images").upload(path,await optimizeNewPhoto(file),{upsert:true,contentType:file.type});if(error)throw error;return db.storage.from("product-images").getPublicUrl(path).data.publicUrl}$("logoFile").addEventListener("change",e=>{const f=e.target.files[0];if(f)setPreview("logoPreview",URL.createObjectURL(f))});
 $("saveLogo").onclick=async()=>{const btn=$("saveLogo");btn.disabled=true;message("logoMsg","Enviando logo...");try{const uploaded=await uploadHomepageImage($("logoFile").files[0],"logo");if(uploaded)currentLogoImage=uploaded;const {error}=await db.from("store_settings").upsert({id:1,logo_image:currentLogoImage,updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;setPreview("logoPreview",currentLogoImage);message("logoMsg","Logo salva! Atualize a loja para conferir.");}catch(e){message("logoMsg","Não foi possível salvar: "+e.message)}finally{btn.disabled=false}};
 $("heroFile").addEventListener("change",e=>{const f=e.target.files[0];if(f)setPreview("heroPreview",URL.createObjectURL(f))});$("carouselFiles").addEventListener("change",e=>{pendingCarouselFiles=Array.from(e.target.files||[]);message("heroMsg",pendingCarouselFiles.length+" foto(s) selecionada(s). Clique em Salvar imagens para adicionar à fila.")});$("clearCarousel").onclick=()=>{if(!confirm("Remover todas as fotos do carrossel?"))return;currentTiles=[];pendingCarouselFiles=[];$("carouselFiles").value="";renderCarouselAdmin();message("heroMsg","Todas as fotos foram removidas. Clique em Salvar imagens para confirmar.")};$("saveHero").onclick=async()=>{const btn=$("saveHero");btn.disabled=true;message("heroMsg","Enviando imagens...");try{const hero=await uploadHomepageImage($("heroFile").files[0],"banner");if(hero)currentHeroImage=hero;for(let i=0;i<pendingCarouselFiles.length;i++){const url=await uploadHomepageImage(pendingCarouselFiles[i],"carrossel");if(url)currentTiles.push(url);}const shortcuts=currentTiles.map(image=>({image}));const {error}=await db.from("store_settings").upsert({id:1,hero_image:currentHeroImage,shortcuts,hero_button_text:"Compre agora",hero_button_link:"#products",updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;pendingCarouselFiles=[];$("carouselFiles").value="";setPreview("heroPreview",currentHeroImage);renderCarouselAdmin();message("heroMsg","Imagens salvas! Total no carrossel: "+currentTiles.length+". Atualize a loja para conferir.");}catch(e){message("heroMsg","Não foi possível salvar: "+e.message)}finally{btn.disabled=false}};
 const decorFields=[["decorHeaderLeft","decor_header_left"],["decorHeaderRight","decor_header_right"],["decorHeroFrameTop","decor_hero_left_top"],["decorHeroFrameBottom","decor_hero_left_bottom"]];
@@ -625,5 +691,57 @@ function renderCampaignList(){
  box.innerHTML=seasonalCampaigns.map((c,i)=>{const status=todayKey<c.start_date?"Agendada":todayKey>c.end_date?"Encerrada":"Ativa agora";return '<div class="campaign-admin-item" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--line,#ddd);border-radius:10px;margin:8px 0"><div><strong>'+esc(c.name)+'</strong><div class="muted">'+c.start_date.split("-").reverse().join("/")+' a '+c.end_date.split("-").reverse().join("/")+' · '+status+(c.category?' · Coleção: '+esc(c.category):'')+'</div></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" class="btn light editCampaign" data-index="'+i+'">Editar</button><button type="button" class="btn light removeCampaign" data-index="'+i+'">Excluir</button></div></div>';}).join("");
  /* As ações são tratadas pelo gerenciador de rascunhos para não gravar alterações antes da publicação. */
 }
+
+/* Exportações locais de dados; não incluem credenciais nem conteúdo binário. */
+const backupTables={products:"id",store_settings:"id",customer_reviews:"id",orders:"id",order_events:"id",coupons:"id",loyalty_transactions:"id",customer_profiles:"customer_phone",order_production_checklists:"order_id",order_photos:"id",product_waitlist:"id",product_stock_movements:"id",bouquet_price_rules:"id"};
+async function readBackupTable(table){
+ const rows=[],seen=new Set(),pk=backupTables[table],size=500;
+ let offset=0;
+ while(true){
+  const {data,error}=await db.from(table).select("*").order(pk,{ascending:true}).range(offset,offset+size-1);
+  if(error||!Array.isArray(data))throw Error("Falha ao ler "+table);
+  for(const row of data){const key=row[pk];if(key==null||seen.has(key))throw Error("Leitura inconsistente em "+table);seen.add(key);rows.push(row);}
+  if(data.length<size)return rows;
+  offset+=size;
+ }
+}
+function csvBackup(rows){
+ if(!rows.length)return "Nenhum registro\r\n";
+ const keys=[...new Set(rows.flatMap(row=>Object.keys(row)))];
+ const cell=value=>{
+  let text=value==null?"":typeof value==="object"?JSON.stringify(value):String(value);
+  if(typeof value==="string"&&/^[\s]*[=+\-@]|^[\t\r\n]/.test(text))text="'"+text;
+  return '"'+text.replace(/"/g,'""')+'"';
+ };
+ return "\uFEFF"+[keys.map(cell).join(";"),...rows.map(row=>keys.map(key=>cell(row[key])).join(";"))].join("\r\n");
+}
+function downloadBackupText(filename,content,type){
+ const url=URL.createObjectURL(new Blob([content],{type}));
+ const link=document.createElement("a");link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function exportBackup(kind){
+ const buttons=["downloadFullBackup","exportOrdersCsv","exportProductsCsv"].map($);
+ if(buttons.some(b=>b.disabled))return;
+ buttons.forEach(b=>b.disabled=true);
+ message("backupStatus","Preparando arquivo. Aguarde...");
+ try{
+  if(!await verifiedOwner())throw Error("Acesso não autorizado");
+  const stamp=new Date().toISOString().slice(0,19).replace(/[:T]/g,"-");
+  if(kind==="json"){
+   const tables={},counts={};
+   for(const table of Object.keys(backupTables)){message("backupStatus","Exportando "+table+"…");tables[table]=await readBackupTable(table);counts[table]=tables[table].length;}
+   const payload={format:"giirassol-public-data-v1",exported_at:new Date().toISOString(),counts,tables,scope:"Dados públicos autorizados; não inclui Auth, arquivos de Storage, esquema SQL nem reservas privadas."};
+   downloadBackupText("giirassol-dados-"+stamp+".json",JSON.stringify(payload,null,2),"application/json");
+  }else{
+   const rows=await readBackupTable(kind);
+   downloadBackupText("giirassol-"+kind+"-"+stamp+".csv",csvBackup(rows),"text/csv;charset=utf-8");
+  }
+  message("backupStatus","Arquivo gerado. Guarde-o em local privado e seguro.");
+ }catch{message("backupStatus","Não foi possível concluir a exportação. Nenhum arquivo parcial foi gerado. Tente novamente.");}
+ finally{buttons.forEach(b=>b.disabled=false);}
+}
+$("downloadFullBackup").onclick=()=>exportBackup("json");
+$("exportOrdersCsv").onclick=()=>exportBackup("orders");
+$("exportProductsCsv").onclick=()=>exportBackup("products");
 
 checkSession();
