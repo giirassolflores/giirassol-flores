@@ -139,8 +139,8 @@ def main():
                     # Intentional login change: recovery button adds vertical height, but existing controls retain geometry.
                     def login_metrics(m):
                         return {**{k:v for k,v in m.items() if k not in ('height','elements')},
-                                'elements':[e[:7]+['height intentionally changed']+e[8:] if e[0]=='MAIN' else e for e in m['elements'] if e[1]!='recoverAdminBtn']}
-                    equal=login_metrics(old[0])==login_metrics(new[0])
+                                'elements':[e[:7]+['height intentionally changed']+e[8:] if e[0]=='MAIN' or e[1]=='login' else e for e in m['elements'] if e[1]!='recoverAdminBtn']}
+                    equal=login_metrics(old[0])==login_metrics(new[0]) and 25 <= new[0]['height']-old[0]['height'] <= 80
                 print(json.dumps({'page':name,'mode':query or 'public','width':width,'same_layout':equal,'old_rules':old[0]['rules'],'new_rules':new[0]['rules'],'old_errors':old[1],'new_errors':new[1]},ensure_ascii=False),flush=True)
                 if not equal:
                     diffs={k:[old[0][k],new[0][k]] for k in old[0] if old[0][k]!=new[0][k] and k!='elements'}
