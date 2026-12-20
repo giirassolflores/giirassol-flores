@@ -44,3 +44,17 @@ Os arquivos em `supabase/migrations/` documentam as migrações de preços, esto
 - Antes de publicar: rever a PR, verificar todos os testes, confirmar que a versão atual está registrada no Git e conferir o carregamento após publicação. Não criar pedidos fictícios em produção.
 - Antes de alterar o banco: verificar políticas RLS, plano e cópia recuperável; testar mudanças isoladamente, revisar a migração e verificar novamente as contagens e os diagnósticos. Serviços pagos exigem autorização da proprietária.
 - Acesso administrativo real e verificações de configuração de Auth requerem uma sessão autorizada da proprietária. Nunca pedir a senha no chat.
+
+## Responsividade — requisito permanente
+
+Toda alteração visual ou funcional deve ser verificada em celular, tablet, notebook e desktop, em retrato e paisagem. Não restringir a correção a um único tamanho de tela. A matriz automatizada usa 320×568, 360×800, 390×844, 430×932, 568×320, 844×390, 600×960, 768×1024, 820×1180, 1024×768, 1280×720, 1440×900 e 1920×1080 pixels CSS no Chromium; Firefox e WebKit repetem seis tamanhos representativos. Os testes usam serviços simulados, verificam as cinco páginas, o menu e as dez seções administrativas, o carrinho e os detalhes do produto. Verificações são executadas em PRs e mudanças em main.
+
+Checklist antes de publicar:
+
+- [ ] Sem rolagem horizontal da página nem controles cortados; carrosséis e tabelas largas podem ter rolagem interna intencional.
+- [ ] Navegação, formulários, diálogos, carrinho e confirmação de pedido acessíveis também em telas baixas (paisagem).
+- [ ] Garantir texto legível, imagens proporcionais, controles acionáveis por toque e teclado; não desativar zoom.
+- [ ] Confirmar aparência em larguras intermediárias e com ampliação do navegador; relatar os tamanhos e navegadores testados.
+- [ ] Revisar mudanças intencionais de layout e conferir a versão publicada, sem criar pedidos reais.
+
+A emulação automatizada não equivale à validação em todos os modelos físicos, sistemas operacionais ou navegadores incorporados. Antes de afirmar compatibilidade com um aparelho específico, testar nesse aparelho.

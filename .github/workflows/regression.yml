@@ -1,7 +1,7 @@
 name: Testes de regressão do catálogo
 on:
   push:
-    branches: [refatoracao/organizar-catalogo]
+    branches: [main]
   pull_request:
     branches: [main]
 permissions:
@@ -16,7 +16,7 @@ jobs:
           path: qa/depois
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha || '317adacd5163d0d549ec68fbfb85dca83a604aec' }}
+          ref: ${{ github.event.pull_request.base.sha || github.event.before }}
           path: qa/antes
       - uses: actions/setup-node@v4
         with:
@@ -32,3 +32,26 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Comparar desktop e celular com dados simulados
         run: python qa/depois/tests/browser-regression.py qa
+  responsive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: qa/depois
+      - uses: actions/checkout@v4
+        with:
+          path: qa/antes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar navegador e dependências
+        run: |
+          python -m pip install playwright==1.62.0 Pillow==13.0.0
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Verificar telas e navegação sem dados reais
+        run: python qa/depois/tests/responsive-regression.py qa ${{ matrix.browser }}

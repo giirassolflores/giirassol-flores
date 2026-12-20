@@ -51,93 +51,98 @@ def handle(route):
     elif route.request.resource_type=='stylesheet':
         route.fulfill(status=200,content_type='text/css',body='')
     else: route.abort()
-failures=[]
-with sync_playwright() as pw:
-    browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
-    for width,height in [(320,640),(390,844),(768,1024),(1440,900)]:
-        for name,query in [('index.html',''),('admin.html',''),('admin.html','?qaadmin=1'),('acompanhar.html','?codigo=ABCDEFGHJKLM'),('links.html',''),('prices.html','')]:
-            variants=[]
-            for variant in ['antes','depois']:
-                context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1,locale='pt-BR')
-                context.route('**/*',handle)
-                page=context.new_page()
-                errors=[]
-                page.on('pageerror',lambda e:errors.append(str(e)))
-                page.on('dialog',lambda d:d.dismiss())
-                page.goto(f'{origin}/{variant}/{name}{query}',wait_until='domcontentloaded')
-                page.wait_for_timeout(250)
-                metrics=page.evaluate(jsmetrics)
-                if variant=='depois' and errors: failures.append([name,width,query,'JS errors',errors])
-                if variant=='depois' and name=='index.html':
-                    # Only the new overlay and extra stylesheet rules are deliberate differences.
-                    carousel=page.evaluate("""()=>({clones:[...document.querySelectorAll('#shortcuts [data-clone="1"]')].map(node=>({hidden:node.getAttribute('aria-hidden'),tab:node.tabIndex,imgs:[...node.querySelectorAll('img')].map(i=>[i.loading,i.decoding,i.fetchPriority])})), originals:document.querySelectorAll('#shortcuts > :not([data-clone])').length})""")
-                    if not carousel['originals'] or len(carousel['clones'])!=2*carousel['originals'] or any(c['hidden']!='true' or c['tab']!=-1 or any(i!=['lazy','async','low'] for i in c['imgs']) for c in carousel['clones']):
-                        failures.append([name,width,'carousel clones',carousel])
-                    pause=page.locator('#carouselPause')
-                    pause.click()
-                    if pause.get_attribute('aria-label')!='Reproduzir carrossel' or page.evaluate('window.gfCarouselTimer') is not None:failures.append([name,width,'carousel pause'])
-                    page.emulate_media(reduced_motion='reduce')
-                    track=page.locator('#shortcuts')
-                    track.focus()
-                    previous=track.evaluate("el=>el.style.transform")
-                    page.keyboard.press('ArrowRight')
-                    if previous==track.evaluate("el=>el.style.transform"):failures.append([name,width,'keyboard carousel'])
-                    page.emulate_media(reduced_motion='no-preference')
-                    detail=page.locator('#products button[aria-label="Ver detalhes de Flor comum de teste"]').first
-                    detail.click()
-                    if not page.locator('#productDialog .product-dialog-close').evaluate("el=>el===document.activeElement"):failures.append([name,width,'dialog focus'])
-                    page.keyboard.press('Shift+Tab')
-                    if not page.locator('#productDialog button.product-dialog-share').evaluate("el=>el===document.activeElement"):failures.append([name,width,'dialog focus loop'])
-                    page.keyboard.press('Escape')
-                    if page.locator('#productDialog').get_attribute('aria-hidden')!='true' or not detail.evaluate("el=>el===document.activeElement"):failures.append([name,width,'dialog Escape/restore'])
-                    cart_control=page.locator('.carttoggle:visible, .cart-head:visible').first
-                    cart_control.click()
-                    if cart_control.get_attribute('aria-expanded')!='true' or page.locator('#cart').get_attribute('aria-hidden')!='false':failures.append([name,width,'cart accessibility'])
-                    page.keyboard.press('Escape')
-                    if cart_control.get_attribute('aria-expanded')!='false' or not cart_control.evaluate("el=>el===document.activeElement"):failures.append([name,width,'cart Escape/restore'])
-                    print(json.dumps({'a11y':'carousel pause, lazy clones, keyboard navigation, dialog and cart focus','width':width},ensure_ascii=False),flush=True)
 
-                    result=page.evaluate("""async()=>{add(4,null);add(1,null);add(2,null);add(2,null);add(3,null);add(3,null);add(3,null);change(3,1);if(cart[4]||cart[3]!==2)throw Error('Limite de estoque ignorado');change(3,-1);removeItem(3);if(cart[3]||JSON.parse(localStorage.getItem('gf_cart'))[3])throw Error('Remoção do produto não persistiu');add(3,null);if(!document.getElementById('footerLead').textContent.includes(settings.lead))throw Error('Prazo divergente no rodapé');settings.phone='5500000000000';const p=getCartPricing();document.getElementById('customerPhone').value='5500000000000';document.getElementById('couponInput').value='TESTE';await applyStoreCoupon();return {subtotal:p.subtotal,discount:appliedCoupon?.discount_value,cartCount:Object.values(cart).reduce((a,b)=>a+b,0),products:products.length}}""")
-                    if result!={'subtotal':135,'discount':5,'cartCount':4,'products':4}:failures.append([name,width,'cart',result])
-                    # Verify confirmation preview without submission or actual WhatsApp.
-                    result=page.evaluate("""()=>{document.getElementById('customer').value='Cliente teste';document.getElementById('requestedDeliveryDate').value='2099-01-01';document.getElementById('deliveryMethod').value='Retirada na loja';document.getElementById('paymentMethod').value='Pix';checkout();return {open:document.getElementById('orderConfirmation').classList.contains('open'),text:document.getElementById('orderConfirmationPreview').textContent}}""")
-                    if not result['open'] or '130,00' not in result['text']:failures.append([name,width,'checkout',result])
-                    # Database failure must keep the cart and never open WhatsApp.
-                    failure=page.evaluate("""async()=>{window.qaFailOrder=true;await confirmCheckout();return {cart:Object.values(cart).reduce((a,b)=>a+b,0),open:document.getElementById('orderConfirmation').classList.contains('open'),calls:qaCalls.length}}""")
-                    if failure!={'cart':4,'open':True,'calls':1}:failures.append([name,width,'failed order',failure])
-                    # Successful submission and the outbound URL are entirely intercepted.
-                    page.evaluate("window.qaFailOrder=false")
-                    with page.expect_navigation(url="https://wa.me/**"):
-                        page.locator('#orderConfirmation button[onclick="confirmCheckout()"]').click()
-                    from urllib.parse import urlparse, parse_qs
-                    outbound=parse_qs(urlparse(page.url).query).get('text',[''])[0]
-                    page.goto(f'{origin}/{variant}/{name}',wait_until='domcontentloaded')
-                    submitted=page.evaluate("""()=>({payload:JSON.parse(localStorage.getItem('qa_order_payload')),cart:JSON.parse(localStorage.getItem('gf_cart'))})""")
-                    payload=submitted['payload']
-                    if submitted['cart']!={} or payload['partial_total']!=135 or payload['coupon_code']!='TESTE' or sum(i['quantity'] for i in payload['items'])!=4 or not re.fullmatch(r'[A-Z2-9]{12}',payload['tracking_code_short']) or '130,00' not in outbound or ('acompanhar.html?codigo='+payload['tracking_code_short']) not in outbound or any(k in payload for k in ['status','payment_status','amount_received','internal_notes','stock_reserved']):
-                        failures.append([name,width,'successful mock checkout',submitted,outbound])
-                    print(json.dumps({'checkout': 'mock failure and successful handoff', 'width':width,'preserved_on_error':failure['cart']==4,'cleared_on_success':submitted['cart']=={}},ensure_ascii=False),flush=True)
+def main():
+    failures=[]
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+        for width,height in [(320,640),(390,844),(768,1024),(1440,900)]:
+            for name,query in [('index.html',''),('admin.html',''),('admin.html','?qaadmin=1'),('acompanhar.html','?codigo=ABCDEFGHJKLM'),('links.html',''),('prices.html','')]:
+                variants=[]
+                for variant in ['antes','depois']:
+                    context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1,locale='pt-BR')
+                    context.route('**/*',handle)
+                    page=context.new_page()
+                    errors=[]
+                    page.on('pageerror',lambda e:errors.append(str(e)))
+                    page.on('dialog',lambda d:d.dismiss())
+                    page.goto(f'{origin}/{variant}/{name}{query}',wait_until='domcontentloaded')
+                    page.wait_for_timeout(250)
+                    metrics=page.evaluate(jsmetrics)
+                    if variant=='depois' and errors: failures.append([name,width,query,'JS errors',errors])
+                    if variant=='depois' and name=='index.html':
+                        # Only the new overlay and extra stylesheet rules are deliberate differences.
+                        carousel=page.evaluate("""()=>({clones:[...document.querySelectorAll('#shortcuts [data-clone="1"]')].map(node=>({hidden:node.getAttribute('aria-hidden'),tab:node.tabIndex,imgs:[...node.querySelectorAll('img')].map(i=>[i.loading,i.decoding,i.fetchPriority])})), originals:document.querySelectorAll('#shortcuts > :not([data-clone])').length})""")
+                        if not carousel['originals'] or len(carousel['clones'])!=2*carousel['originals'] or any(c['hidden']!='true' or c['tab']!=-1 or any(i!=['lazy','async','low'] for i in c['imgs']) for c in carousel['clones']):
+                            failures.append([name,width,'carousel clones',carousel])
+                        pause=page.locator('#carouselPause')
+                        pause.click()
+                        if pause.get_attribute('aria-label')!='Reproduzir carrossel' or page.evaluate('window.gfCarouselTimer') is not None:failures.append([name,width,'carousel pause'])
+                        page.emulate_media(reduced_motion='reduce')
+                        track=page.locator('#shortcuts')
+                        track.focus()
+                        previous=track.evaluate("el=>el.style.transform")
+                        page.keyboard.press('ArrowRight')
+                        if previous==track.evaluate("el=>el.style.transform"):failures.append([name,width,'keyboard carousel'])
+                        page.emulate_media(reduced_motion='no-preference')
+                        detail=page.locator('#products button[aria-label="Ver detalhes de Flor comum de teste"]').first
+                        detail.click()
+                        if not page.locator('#productDialog .product-dialog-close').evaluate("el=>el===document.activeElement"):failures.append([name,width,'dialog focus'])
+                        page.keyboard.press('Shift+Tab')
+                        if not page.locator('#productDialog button.product-dialog-share').evaluate("el=>el===document.activeElement"):failures.append([name,width,'dialog focus loop'])
+                        page.keyboard.press('Escape')
+                        if page.locator('#productDialog').get_attribute('aria-hidden')!='true' or not detail.evaluate("el=>el===document.activeElement"):failures.append([name,width,'dialog Escape/restore'])
+                        cart_control=page.locator('.carttoggle:visible, .cart-head:visible').first
+                        cart_control.click()
+                        if cart_control.get_attribute('aria-expanded')!='true' or page.locator('#cart').get_attribute('aria-hidden')!='false':failures.append([name,width,'cart accessibility'])
+                        page.keyboard.press('Escape')
+                        if cart_control.get_attribute('aria-expanded')!='false' or not cart_control.evaluate("el=>el===document.activeElement"):failures.append([name,width,'cart Escape/restore'])
+                        print(json.dumps({'a11y':'carousel pause, lazy clones, keyboard navigation, dialog and cart focus','width':width},ensure_ascii=False),flush=True)
+    
+                        result=page.evaluate("""async()=>{add(4,null);add(1,null);add(2,null);add(2,null);add(3,null);add(3,null);add(3,null);change(3,1);if(cart[4]||cart[3]!==2)throw Error('Limite de estoque ignorado');change(3,-1);removeItem(3);if(cart[3]||JSON.parse(localStorage.getItem('gf_cart'))[3])throw Error('Remoção do produto não persistiu');add(3,null);if(!document.getElementById('footerLead').textContent.includes(settings.lead))throw Error('Prazo divergente no rodapé');settings.phone='5500000000000';const p=getCartPricing();document.getElementById('customerPhone').value='5500000000000';document.getElementById('couponInput').value='TESTE';await applyStoreCoupon();return {subtotal:p.subtotal,discount:appliedCoupon?.discount_value,cartCount:Object.values(cart).reduce((a,b)=>a+b,0),products:products.length}}""")
+                        if result!={'subtotal':135,'discount':5,'cartCount':4,'products':4}:failures.append([name,width,'cart',result])
+                        # Verify confirmation preview without submission or actual WhatsApp.
+                        result=page.evaluate("""()=>{document.getElementById('customer').value='Cliente teste';document.getElementById('requestedDeliveryDate').value='2099-01-01';document.getElementById('deliveryMethod').value='Retirada na loja';document.getElementById('paymentMethod').value='Pix';checkout();return {open:document.getElementById('orderConfirmation').classList.contains('open'),text:document.getElementById('orderConfirmationPreview').textContent}}""")
+                        if not result['open'] or '130,00' not in result['text']:failures.append([name,width,'checkout',result])
+                        # Database failure must keep the cart and never open WhatsApp.
+                        failure=page.evaluate("""async()=>{window.qaFailOrder=true;await confirmCheckout();return {cart:Object.values(cart).reduce((a,b)=>a+b,0),open:document.getElementById('orderConfirmation').classList.contains('open'),calls:qaCalls.length}}""")
+                        if failure!={'cart':4,'open':True,'calls':1}:failures.append([name,width,'failed order',failure])
+                        # Successful submission and the outbound URL are entirely intercepted.
+                        page.evaluate("window.qaFailOrder=false")
+                        with page.expect_navigation(url="https://wa.me/**"):
+                            page.locator('#orderConfirmation button[onclick="confirmCheckout()"]').click()
+                        from urllib.parse import urlparse, parse_qs
+                        outbound=parse_qs(urlparse(page.url).query).get('text',[''])[0]
+                        page.goto(f'{origin}/{variant}/{name}',wait_until='domcontentloaded')
+                        submitted=page.evaluate("""()=>({payload:JSON.parse(localStorage.getItem('qa_order_payload')),cart:JSON.parse(localStorage.getItem('gf_cart'))})""")
+                        payload=submitted['payload']
+                        if submitted['cart']!={} or payload['partial_total']!=135 or payload['coupon_code']!='TESTE' or sum(i['quantity'] for i in payload['items'])!=4 or not re.fullmatch(r'[A-Z2-9]{12}',payload['tracking_code_short']) or '130,00' not in outbound or ('acompanhar.html?codigo='+payload['tracking_code_short']) not in outbound or any(k in payload for k in ['status','payment_status','amount_received','internal_notes','stock_reserved']):
+                            failures.append([name,width,'successful mock checkout',submitted,outbound])
+                        print(json.dumps({'checkout': 'mock failure and successful handoff', 'width':width,'preserved_on_error':failure['cart']==4,'cleared_on_success':submitted['cart']=={}},ensure_ascii=False),flush=True)
+    
+                    if variant=='depois' and name=='acompanhar.html' and 'Em produção' not in page.locator('#trackingResult').inner_text():failures.append([name,width,'tracking',page.locator('#trackingResult').inner_text()])
+                    if variant=='depois' and name=='admin.html' and query and not page.locator('#app').is_visible():failures.append([name,width,'mock login',False])
+                    variants.append((metrics,errors))
+                    context.close()
+                old,new=variants
+                # Check rule totals, layout and all significant visible controls at same viewport.
+                equal=({k:v for k,v in old[0].items() if k!='rules'}=={k:v for k,v in new[0].items() if k!='rules'}) if name=='index.html' else old[0]==new[0]
+                print(json.dumps({'page':name,'mode':query or 'public','width':width,'same_layout':equal,'old_rules':old[0]['rules'],'new_rules':new[0]['rules'],'old_errors':old[1],'new_errors':new[1]},ensure_ascii=False),flush=True)
+                if not equal:
+                    diffs={k:[old[0][k],new[0][k]] for k in old[0] if old[0][k]!=new[0][k] and k!='elements'}
+                    elementdiff=[(a,b) for a,b in zip(old[0]['elements'],new[0]['elements']) if a!=b][:3]
+                    failures.append([name,width,query,'layout',diffs,elementdiff,len(old[0]['elements']),len(new[0]['elements'])])
+        reduced=browser.new_context(viewport={'width':390,'height':844},reduced_motion='reduce')
+        reduced.route('**/*',handle)
+        rp=reduced.new_page()
+        rp.goto(f'{origin}/depois/index.html',wait_until='domcontentloaded')
+        rp.locator('#carouselPause').wait_for(state='visible')
+        if rp.locator('#carouselPause').get_attribute('aria-label')!='Reproduzir carrossel' or rp.evaluate('window.gfCarouselTimer') is not None: failures.append(['initial reduced-motion preference'])
+        reduced.close()
+        browser.close()
+    server.shutdown()
+    print('FAILURES:',json.dumps(failures,ensure_ascii=False),flush=True)
+    sys.exit(bool(failures))
 
-                if variant=='depois' and name=='acompanhar.html' and 'Em produção' not in page.locator('#trackingResult').inner_text():failures.append([name,width,'tracking',page.locator('#trackingResult').inner_text()])
-                if variant=='depois' and name=='admin.html' and query and not page.locator('#app').is_visible():failures.append([name,width,'mock login',False])
-                variants.append((metrics,errors))
-                context.close()
-            old,new=variants
-            # Check rule totals, layout and all significant visible controls at same viewport.
-            equal=({k:v for k,v in old[0].items() if k!='rules'}=={k:v for k,v in new[0].items() if k!='rules'}) if name=='index.html' else old[0]==new[0]
-            print(json.dumps({'page':name,'mode':query or 'public','width':width,'same_layout':equal,'old_rules':old[0]['rules'],'new_rules':new[0]['rules'],'old_errors':old[1],'new_errors':new[1]},ensure_ascii=False),flush=True)
-            if not equal:
-                diffs={k:[old[0][k],new[0][k]] for k in old[0] if old[0][k]!=new[0][k] and k!='elements'}
-                elementdiff=[(a,b) for a,b in zip(old[0]['elements'],new[0]['elements']) if a!=b][:3]
-                failures.append([name,width,query,'layout',diffs,elementdiff,len(old[0]['elements']),len(new[0]['elements'])])
-    reduced=browser.new_context(viewport={'width':390,'height':844},reduced_motion='reduce')
-    reduced.route('**/*',handle)
-    rp=reduced.new_page()
-    rp.goto(f'{origin}/depois/index.html',wait_until='domcontentloaded')
-    rp.locator('#carouselPause').wait_for(state='visible')
-    if rp.locator('#carouselPause').get_attribute('aria-label')!='Reproduzir carrossel' or rp.evaluate('window.gfCarouselTimer') is not None: failures.append(['initial reduced-motion preference'])
-    reduced.close()
-    browser.close()
-server.shutdown()
-print('FAILURES:',json.dumps(failures,ensure_ascii=False),flush=True)
-sys.exit(bool(failures))
+if __name__ == '__main__':
+    main()
