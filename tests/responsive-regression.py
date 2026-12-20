@@ -99,6 +99,8 @@ with sync_playwright() as pw:
                         failures.append([key,panel,'panel hidden'])
                     verify(page,f'{key} admin/{panel}')
             if name=='index.html':
+                result=page.evaluate("""()=>{const input=document.getElementById('mobileSearchInput');input.value='flór comum';renderProducts();const ok=document.getElementById('products').textContent.includes('Flor comum de teste')&&!document.getElementById('products').textContent.includes('Flor especial de teste');input.value='';renderProducts();return ok;}""")
+                if not result:failures.append([key,'accent-insensitive catalog search'])
                 detail=page.locator('#products button[aria-label="Ver detalhes de Flor comum de teste"]').first
                 detail.click()
                 verify(page,f'{key} product dialog')
