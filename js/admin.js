@@ -651,6 +651,8 @@ async function optimizeNewPhoto(file){
  if(!file||file.type!=="image/jpeg"||file.size<200*1024)return file;
  let url;
  try{
+  const signature=new Uint8Array(await file.slice(0,3).arrayBuffer());
+  if(signature[0]!==255||signature[1]!==216||signature[2]!==255)return file;
   url=URL.createObjectURL(file);
   const img=new Image();img.src=url;await img.decode();
   const ratio=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
