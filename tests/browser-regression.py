@@ -26,7 +26,7 @@ window.qaCalls=[];
 const client={
  from(table){
   let result=data[table]||[],single=false,write=false;
-  const q={select(){return q},eq(k,v){result=result.filter(x=>x[k]===v);return q},order(){return q},limit(){return q},range(){return q},in(){return q},gte(){return q},lte(){return q},maybeSingle(){single=true;return q},single(){single=true;return q},insert(payload){window.qaCalls.push({table,payload});write=true;return q},update(payload){window.qaCalls.push({table,payload});write=true;return q},upsert(){write=true;return q},delete(){write=true;return q},then(resolve,reject){return Promise.resolve({data:write?null:single?(result[0]||null):result,error:null}).then(resolve,reject)}};return q;
+  const q={select(){return q},eq(k,v){result=result.filter(x=>x[k]===v);return q},order(){return q},limit(){return q},range(){return q},in(){return q},gte(){return q},lte(){return q},maybeSingle(){single=true;return q},single(){single=true;return q},insert(payload){window.qaCalls.push({table,payload});if(table==='orders')localStorage.setItem('qa_order_payload',JSON.stringify(payload));write=true;return q},update(payload){window.qaCalls.push({table,payload});write=true;return q},upsert(){write=true;return q},delete(){write=true;return q},then(resolve,reject){return Promise.resolve({data:write?null:single?(result[0]||null):result,error:write&&table==='orders'&&window.qaFailOrder?{message:'Falha simulada'}:null}).then(resolve,reject)}};return q;
  },
  rpc(name,args){if(name==='get_order_tracking')return Promise.resolve({data:{customer_name:'Cliente',status:'em_producao',status_updated_at:'2026-12-20T10:00:00Z',created_at:'2026-12-20T10:00:00Z',items:[{name:'Flor de teste',quantity:2}]},error:null});if(name==='validate_store_coupon')return Promise.resolve({data:args.p_code==='TESTE'?{code:'TESTE',discount_type:'fixed',discount_value:5}:null,error:null});return Promise.resolve({data:null,error:null});},
  auth:{getSession:async()=>({data:{session:location.search.includes('qaadmin')?{user:{email:__OWNER__}}:null},error:null}),getUser:async()=>({data:{user:{email:__OWNER__}}}),signOut:async()=>({error:null}),signInWithPassword:async()=>({error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
@@ -52,7 +52,7 @@ def handle(route):
 failures=[]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
-    for width,height in [(390,844),(1440,900)]:
+    for width,height in [(320,640),(390,844),(768,1024),(1440,900)]:
         for name,query in [('index.html',''),('admin.html',''),('admin.html','?qaadmin=1'),('acompanhar.html','?codigo=ABCDEFGHJKLM'),('links.html',''),('prices.html','')]:
             variants=[]
             for variant in ['antes','depois']:
@@ -67,11 +67,27 @@ with sync_playwright() as pw:
                 metrics=page.evaluate(jsmetrics)
                 if variant=='depois' and errors: failures.append([name,width,query,'JS errors',errors])
                 if variant=='depois' and name=='index.html':
-                    result=page.evaluate("""async()=>{add(1,null);add(2,null);add(2,null);add(3,null);const p=getCartPricing();document.getElementById('customerPhone').value='5500000000000';document.getElementById('couponInput').value='TESTE';await applyStoreCoupon();return {subtotal:p.subtotal,discount:appliedCoupon?.discount_value,cartCount:Object.values(cart).reduce((a,b)=>a+b,0),products:products.length}}""")
+                    result=page.evaluate("""async()=>{add(4,null);add(1,null);add(2,null);add(2,null);add(3,null);add(3,null);add(3,null);change(3,1);if(cart[4]||cart[3]!==2)throw Error('Limite de estoque ignorado');change(3,-1);settings.phone='5500000000000';const p=getCartPricing();document.getElementById('customerPhone').value='5500000000000';document.getElementById('couponInput').value='TESTE';await applyStoreCoupon();return {subtotal:p.subtotal,discount:appliedCoupon?.discount_value,cartCount:Object.values(cart).reduce((a,b)=>a+b,0),products:products.length}}""")
                     if result!={'subtotal':135,'discount':5,'cartCount':4,'products':4}:failures.append([name,width,'cart',result])
                     # Verify confirmation preview without submission or actual WhatsApp.
                     result=page.evaluate("""()=>{document.getElementById('customer').value='Cliente teste';document.getElementById('requestedDeliveryDate').value='2099-01-01';document.getElementById('deliveryMethod').value='Retirada na loja';document.getElementById('paymentMethod').value='Pix';checkout();return {open:document.getElementById('orderConfirmation').classList.contains('open'),text:document.getElementById('orderConfirmationPreview').textContent}}""")
                     if not result['open'] or '130,00' not in result['text']:failures.append([name,width,'checkout',result])
+                    # Database failure must keep the cart and never open WhatsApp.
+                    failure=page.evaluate("""async()=>{window.qaFailOrder=true;await confirmCheckout();return {cart:Object.values(cart).reduce((a,b)=>a+b,0),open:document.getElementById('orderConfirmation').classList.contains('open'),calls:qaCalls.length}}""")
+                    if failure!={'cart':4,'open':True,'calls':1}:failures.append([name,width,'failed order',failure])
+                    # Successful submission and the outbound URL are entirely intercepted.
+                    page.evaluate("window.qaFailOrder=false")
+                    with page.expect_navigation(url="https://wa.me/**"):
+                        page.locator('#orderConfirmation button[onclick="confirmCheckout()"]').click()
+                    from urllib.parse import urlparse, parse_qs
+                    outbound=parse_qs(urlparse(page.url).query).get('text',[''])[0]
+                    page.goto(f'{origin}/{variant}/{name}',wait_until='domcontentloaded')
+                    submitted=page.evaluate("""()=>({payload:JSON.parse(localStorage.getItem('qa_order_payload')),cart:JSON.parse(localStorage.getItem('gf_cart'))})""")
+                    payload=submitted['payload']
+                    if submitted['cart']!={} or payload['partial_total']!=135 or payload['coupon_code']!='TESTE' or sum(i['quantity'] for i in payload['items'])!=4 or not re.fullmatch(r'[A-Z2-9]{12}',payload['tracking_code_short']) or '130,00' not in outbound or ('acompanhar.html?codigo='+payload['tracking_code_short']) not in outbound or any(k in payload for k in ['status','payment_status','amount_received','internal_notes','stock_reserved']):
+                        failures.append([name,width,'successful mock checkout',submitted,outbound])
+                    print(json.dumps({'checkout': 'mock failure and successful handoff', 'width':width,'preserved_on_error':failure['cart']==4,'cleared_on_success':submitted['cart']=={}},ensure_ascii=False),flush=True)
+
                 if variant=='depois' and name=='acompanhar.html' and 'Em produção' not in page.locator('#trackingResult').inner_text():failures.append([name,width,'tracking',page.locator('#trackingResult').inner_text()])
                 if variant=='depois' and name=='admin.html' and query and not page.locator('#app').is_visible():failures.append([name,width,'mock login',False])
                 variants.append((metrics,errors))
