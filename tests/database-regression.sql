@@ -99,12 +99,12 @@ END$$;
 SELECT pg_temp.check_case(NOT has_table_privilege('anon','public.coupons','SELECT') AND NOT has_column_privilege('anon','public.coupons','customer_phone','SELECT'),'anonymous cannot read coupon table or customer phone');
 SELECT pg_temp.check_case(NOT has_function_privilege('anon','private.sync_confirmed_stock()','EXECUTE'),'stock function is not public RPC');
 SET LOCAL ROLE anon;
-DO $BEGIN
+DO $$BEGIN
  IF public.validate_store_coupon('QA','',100)->>'discount_value' IS DISTINCT FROM '5' THEN RAISE EXCEPTION 'FAIL: public coupon RPC'; END IF;
  IF public.validate_store_coupon('PRIVATEQA','wrong',100) IS NOT NULL THEN RAISE EXCEPTION 'FAIL: private coupon accepted for wrong phone'; END IF;
  IF public.validate_store_coupon('PRIVATEQA','00000000000',100) IS NULL OR public.validate_store_coupon('PRIVATEQA','00000000000',100) ? 'customer_phone' THEN RAISE EXCEPTION 'FAIL: private coupon privacy'; END IF;
  RAISE NOTICE 'PASS: coupon RPC, phone matching and privacy as anon';
-END$;
+END$$;
 RESET ROLE;
 ROLLBACK;
 \echo ALL DATABASE REGRESSION CHECKS PASSED
