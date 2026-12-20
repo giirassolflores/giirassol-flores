@@ -18,7 +18,7 @@ for(const file of ['index.html','admin.html','acompanhar.html','links.html','pri
    assert.equal(body.trim(),'');
    const src=attrs.match(/src="(\.\/js\/[^"]+)"/);
    assert.ok(src,'Script local externo');
-   new vm.Script(fs.readFileSync(path.join(root,src[1]),'utf8'),{filename:src[1]});
+   new vm.Script(fs.readFileSync(path.join(root,src[1].split(/[?#]/,1)[0]),'utf8'),{filename:src[1]});
   }
  });
 }
