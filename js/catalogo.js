@@ -434,14 +434,12 @@ function change(id,d) {
 
 function removeItem(id) {
   delete cart[id];
-  delete cartColors[id];
-  saveCartColors();
   persist();
   renderCart();
 }
 
 function renderCart() {
-  const leadNotice=document.getElementById('cartLeadNotice');if(leadNotice)leadNotice.innerHTML='🌻 Nossas encomendas precisam ser feitas com <strong>'+String(settings.lead||'2 a 7 dias de antecedência')+'</strong> ou conforme a nossa agenda.';
+  const leadNotice=document.getElementById('cartLeadNotice');if(leadNotice)leadNotice.innerHTML='🌻 Nossas encomendas precisam ser feitas com <strong>'+escapeProductText(settings.lead||'2 a 7 dias de antecedência')+'</strong> ou conforme a nossa agenda.';
   const ids=Object.keys(cart);
 
   const items=ids.map(id=>({
@@ -766,6 +764,7 @@ async function loadCustomerReviews(){
 }
 
 function renderFooter() {
+  document.getElementById('footerLead').textContent = 'Prazo de produção: '+(settings.lead||'2 a 7 dias de antecedência')+'.';
   document.getElementById('phoneText').textContent =
     'WhatsApp: '+settings.phone;
   document.getElementById('instaText').textContent =
