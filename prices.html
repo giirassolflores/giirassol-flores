@@ -44,7 +44,19 @@ a.back{display:block;text-align:center;text-decoration:none;color:var(--ink);fon
 <tr><td>19 flores</td><td>R$ 500,00</td></tr>
 <tr><td>20 flores</td><td>R$ 525,00</td></tr>
 </tbody></table>
-<p class="note">Acima de 20 flores, cada unidade adicional continua somando R$ 25. Flores da categoria “Flores especiais” têm acréscimo de R$ 5 por flor. O valor é calculado automaticamente no carrinho.</p>
+<p class="note">Acima de 20 flores, cada unidade adicional continua somando R$ 25. Flores da categoria “Flores especiais” têm acréscimo de R$ 10 por flor, em qualquer composição. O valor é calculado automaticamente no carrinho.</p>
 </section>
 <a class="back" href="./links.html">← Voltar aos links da Giirassol</a>
-</main></body></html>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
+<script>
+(async()=>{try{
+  if(!window.supabase)return;
+  const db=window.supabase.createClient("https://plwtpqjdloziqgshyisn.supabase.co","sb_publishable_7fL4YZHParuDFtxctX1bcA_aOkEljcf");
+  const {data,error}=await db.from('bouquet_price_rules').select('first_flower,extra_flower,special_surcharge').eq('id',1).single();
+  if(error||!data)return;
+  const fmt=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  document.querySelectorAll('tbody tr').forEach((row,i)=>row.cells[1].textContent=fmt(Number(data.first_flower)+i*Number(data.extra_flower)));
+  const note=document.querySelector('.panel .note');if(note)note.textContent='Acima de 20 flores, cada unidade adicional continua somando '+fmt(data.extra_flower)+'. Flores da categoria “Flores especiais” têm acréscimo de '+fmt(data.special_surcharge)+' por flor, em qualquer composição. O valor é calculado automaticamente no carrinho.';
+}catch(error){console.warn('Tabela de preços local exibida.',error);}})();
+</script></body></html>

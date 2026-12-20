@@ -1936,7 +1936,7 @@ function setupCarousel(){
   window.addEventListener('resize',window.gfCarouselResize,{passive:true});
 }
 function showCatalogRuntimeNotice(message){let node=document.getElementById('catalogRuntimeNotice');if(!node){node=document.createElement('p');node.id='catalogRuntimeNotice';node.className='notice';node.setAttribute('role','status');node.setAttribute('aria-live','polite');node.style.cssText='max-width:1084px;margin:10px auto 16px;padding:12px 14px;border:1px solid #e8c98b;border-radius:10px;background:#fff8e8;color:#725a2e;text-align:center';const hero=document.querySelector('.hero');if(hero)hero.insertAdjacentElement('afterend',node);else document.querySelector('main.wrap')?.prepend(node);}node.textContent=message;}
-async function loadRemoteCatalog(){try{const results=await Promise.all([db.from('products').select('*').eq('active',true).order('sort_order',{ascending:true}).order('name',{ascending:true}),db.from('store_settings').select('id,whatsapp,instagram,lead_time,updated_at,hero_image,hero_title,hero_subtitle,hero_button_text,hero_button_link,shortcuts,theme_bg,theme_surface,theme_primary,theme_accent,theme_text,logo_image,theme_header,decor_header_left,decor_header_right,decor_hero_left,decor_hero_right,decor_hero_left_top,decor_hero_left_bottom,decor_hero_right_top,decor_hero_right_bottom,theme_details,theme_secondary,seasonal_campaigns').eq('id',1).maybeSingle()]);const rows=results[0].data;const error=results[0].error;const store=results[1].data;if(store&&new URLSearchParams(location.search).get('gf-preview')==='1'){try{const draft=JSON.parse(localStorage.getItem('gf_appearance_draft_v1')||'null');if(draft)Object.assign(store,draft);}catch(e){console.warn('Prévia do rascunho indisponível',e);}}if(error)throw error;document.getElementById('catalogRuntimeNotice')?.remove();products=(rows||[]).map(p=>({...p,category:canonicalCategory(p.category),price:p.price==null?'':String(p.price)}));renderTabs();if(store){
+async function loadRemoteCatalog(){try{const results=await Promise.all([db.from('products').select('*').eq('active',true).order('sort_order',{ascending:true}).order('name',{ascending:true}),db.from('store_settings').select('id,whatsapp,instagram,lead_time,updated_at,hero_image,hero_title,hero_subtitle,hero_button_text,hero_button_link,shortcuts,theme_bg,theme_surface,theme_primary,theme_accent,theme_text,logo_image,theme_header,decor_header_left,decor_header_right,decor_hero_left,decor_hero_right,decor_hero_left_top,decor_hero_left_bottom,decor_hero_right_top,decor_hero_right_bottom,theme_details,theme_secondary,seasonal_campaigns').eq('id',1).maybeSingle(),db.from('bouquet_price_rules').select('first_flower,extra_flower,special_surcharge').eq('id',1).single()]);if(results[2].data&&!results[2].error)bouquetPriceRules=results[2].data;const rows=results[0].data;const error=results[0].error;const store=results[1].data;if(store&&new URLSearchParams(location.search).get('gf-preview')==='1'){try{const draft=JSON.parse(localStorage.getItem('gf_appearance_draft_v1')||'null');if(draft)Object.assign(store,draft);}catch(e){console.warn('Prévia do rascunho indisponível',e);}}if(error)throw error;document.getElementById('catalogRuntimeNotice')?.remove();products=(rows||[]).map(p=>({...p,category:canonicalCategory(p.category),price:p.price==null?'':String(p.price)}));renderTabs();if(store){
 const now=new Date(),todayKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
 const campaigns=Array.isArray(store.seasonal_campaigns)?store.seasonal_campaigns:[];
 const activeCampaign=campaigns.filter(c=>c&&c.start_date&&c.end_date&&c.start_date<=todayKey&&c.end_date>=todayKey).sort((x,y)=>String(y.start_date).localeCompare(String(x.start_date)))[0]||null;
@@ -2010,11 +2010,10 @@ function money(v) {
   });
 }
 
+let bouquetPriceRules={first_flower:50,extra_flower:25,special_surcharge:10};
 function getBouquetPriceByQuantity(quantity){
-  const prices=[0,50,75,100,125,150,165,180,195,205,220,240,255,270,285,300,315,330,345,365,380,400,420,440,460,480,500,520,540,560,580,591,602,613,624,635,646,657,668,679,690,701,712,723,734,745,756,767,778,789,800];
   const count=Math.max(0,Math.floor(Number(quantity)||0));
-  if(count<=50)return prices[count]||0;
-  return 800+(count-50)*11;
+  return count?Number(bouquetPriceRules.first_flower)+(count-1)*Number(bouquetPriceRules.extra_flower):0;
 }
 function getCartPricing(){
   const entries=Object.keys(cart).map(id=>({p:products.find(x=>String(x.id)===String(id)),q:Number(cart[id])||0})).filter(x=>x.p&&x.p.available!==false);
@@ -2022,16 +2021,15 @@ function getCartPricing(){
   const specialFlowerCount=entries.filter(x=>x.p.category==='Flores especiais').reduce((sum,x)=>sum+x.q,0);
   const flowerCount=normalFlowerCount+specialFlowerCount;
   const flowerTotal=getBouquetPriceByQuantity(flowerCount);
-  // Buquê só de flores especiais usa a tabela especial (tabela normal + R$ 10 fixos).
-  // Em buquê misto, cada flor especial acrescenta R$ 10 à tabela normal.
-  const specialFlowerSurcharge=specialFlowerCount?(normalFlowerCount>0?specialFlowerCount*10:10):0;
+  // Cada flor especial tem o mesmo acréscimo, independentemente da composição.
+  const specialFlowerSurcharge=specialFlowerCount*Number(bouquetPriceRules.special_surcharge);
   const categoryTotals={};
   ['Flores','Flores especiais','Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{
     const selected=entries.filter(x=>x.p.category===category);
     categoryTotals[category]={count:selected.reduce((sum,x)=>sum+x.q,0),total:selected.reduce((sum,x)=>sum+(x.p.price!==null&&x.p.price!==''&&x.p.price!==undefined?(x.p.promo_active&&x.p.promo_price!=null?Number(x.p.promo_price):Number(x.p.price))*x.q:0),0)};
   });
   const extrasTotal=['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].reduce((sum,category)=>sum+categoryTotals[category].total,0);
-  return {flowerCount,flowerTotal,normalFlowerCount,specialFlowerCount,specialFlowerSurcharge,extrasTotal,categoryTotals,subtotal:flowerTotal+specialFlowerSurcharge+extrasTotal,overLimit:false};
+  return {flowerCount,flowerTotal,normalFlowerCount,specialFlowerCount,specialFlowerSurcharge,extrasTotal,categoryTotals,subtotal:Math.round((flowerTotal+specialFlowerSurcharge+extrasTotal)*100)/100,overLimit:false};
 }
 function persist() {
   localStorage.setItem('gf_cart',JSON.stringify(cart));
@@ -2205,7 +2203,7 @@ function openProductDetails(id){
   const hasPrice=p.price!==null&&p.price!==''&&p.price!==undefined;
   const priceHtml=p.promo_active&&p.promo_price!=null?'<span class="old-price">'+money(p.price)+'</span> <span class="sale-tag">PROMOÇÃO</span><br>'+money(p.promo_price):(hasPrice?money(p.price):'Valor a confirmar');
   const imageHtml=p.image?'<img class="product-dialog-image" src="'+escapeProductText(resolveProductImage(p.image))+'" alt="'+escapeProductText(p.name)+'">':'<div class="noimage product-dialog-image">Foto a adicionar</div>';
-  const note=(p.category==='Flores especiais')?'Valor calculado automaticamente: 1 flor R$ 50, cada adicional + R$ 25 e acréscimo de R$ 5 por flor especial.':(p.category==='Flores'?'Valor calculado automaticamente: 1 flor R$ 50 e cada adicional + R$ 25.':'Consulte a disponibilidade pelo atendimento.');
+  const note=(p.category==='Flores especiais')?('Valor calculado automaticamente: primeira flor '+money(bouquetPriceRules.first_flower)+', cada adicional + '+money(bouquetPriceRules.extra_flower)+' e acréscimo de '+money(bouquetPriceRules.special_surcharge)+' por flor especial.'):(p.category==='Flores'?('Valor calculado automaticamente: primeira flor '+money(bouquetPriceRules.first_flower)+' e cada adicional + '+money(bouquetPriceRules.extra_flower)+'.'):'Consulte a disponibilidade pelo atendimento.');
   const outOfStock=p.stock_quantity!==null&&p.stock_quantity!==undefined&&Number(p.stock_quantity)<=0;const availabilityHtml=p.available===false||outOfStock?'<div class="unavailable-label">Indisponível no momento<button class="waitlist-cta" type="button" data-waitlist-id="'+p.id+'" data-product-name="'+escapeProductText(p.name)+'">Avise-me quando voltar</button></div>':'<button class="product-dialog-add" type="button" onclick="add('+p.id+',null);closeProductDetails()">Adicionar ao carrinho</button>';
   const descriptionHtml=p.description?'<div class="product-dialog-description">'+escapeProductText(p.description).replace(/\n/g,'<br>')+'</div>':'';
   document.getElementById('productDialogContent').innerHTML=imageHtml+'<h2 class="product-dialog-name" id="productDialogName">'+escapeProductText(p.name)+'</h2><div class="product-dialog-category">'+escapeProductText(p.category)+'</div><div class="product-dialog-price">'+priceHtml+'</div>'+descriptionHtml+'<p class="product-dialog-note">'+note+' Encomendas com '+escapeProductText(settings.lead)+'.</p>'+availabilityHtml+'<button class="product-share product-dialog-share" type="button" onclick="shareProduct('+p.id+')">Compartilhar</button>';
@@ -2300,15 +2298,9 @@ async function applyStoreCoupon(){
  const subtotal=getCartPricing().subtotal;
  status.textContent='Verificando cupom...';
  try{
-  const {data,error}=await db.from('coupons').select('code,discount_type,discount_value,minimum_order_amount,starts_at,ends_at,usage_limit,usage_count,active,customer_phone').eq('code',code).eq('active',true).maybeSingle();
+  const {data,error}=await db.rpc('validate_store_coupon',{p_code:code,p_phone:document.getElementById('customerPhone').value.trim(),p_subtotal:subtotal});
   if(error)throw error;
-  if(!data)throw new Error('Cupom não encontrado ou desativado.');
-  const today=new Date();const key=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
-  if(key<data.starts_at||key>data.ends_at)throw new Error('Este cupom ainda não está válido ou já expirou.');
-  if(data.usage_limit!==null&&Number(data.usage_count)>=Number(data.usage_limit))throw new Error('Este cupom atingiu o limite de utilizações.');
-  if(data.customer_phone){const entered=String(document.getElementById('customerPhone').value||'').replace(/[^0-9]/g,'');if(entered!==String(data.customer_phone).replace(/[^0-9]/g,''))throw new Error('Este cupom de recompensa é exclusivo do WhatsApp cadastrado. Informe o mesmo número no campo de contato.');}
-  if(subtotal<Number(data.minimum_order_amount||0))throw new Error('O pedido mínimo para este cupom é '+money(data.minimum_order_amount)+'.');
-  const amount=data.discount_type==='percentage'?Math.round(subtotal*Number(data.discount_value))/100:Math.min(subtotal,Number(data.discount_value));
+  if(!data)throw new Error('Cupom inválido, expirado, sem usos disponíveis, não aplicável ao valor ou ao WhatsApp informado.');
   appliedCoupon={code:data.code,discount_type:data.discount_type,discount_value:Number(data.discount_value)};
   status.textContent='Cupom aplicado! Você economiza '+money(appliedCoupon.discount_type==='percentage'?subtotal*appliedCoupon.discount_value/100:Math.min(subtotal,appliedCoupon.discount_value))+'.';
   status.style.color='#287344';renderCart();
@@ -2385,6 +2377,7 @@ function checkout() {
     alert('Adicione pelo menos um produto ao carrinho.');
     return;
   }
+  if(ids.some(id=>{const p=products.find(x=>String(x.id)===String(id));return !p||p.available===false||!Number.isInteger(Number(cart[id]))||Number(cart[id])<1||Number(cart[id])>1000;})){alert('Revise seu carrinho: há um produto indisponível ou uma quantidade inválida.');return;}
 
   const deliveryMethod=document.getElementById('deliveryMethod').value;
   const deliveryAddress=document.getElementById('deliveryAddress').value.trim();
@@ -2454,6 +2447,7 @@ function checkout() {
   const message=lines.join('\n');
   // Use the official wa.me short link with standard URL encoding for Android/iOS handoff.
   window.gfCheckoutUrl='https://wa.me/'+phone+'?text='+encodeURIComponent(message);
+  window.gfCheckoutFingerprint=JSON.stringify([cart,cartColorPreference,appliedCoupon,deliveryMethod,deliveryAddress,requestedDeliveryDate,paymentMethod,document.getElementById('customer').value,document.getElementById('customerPhone').value,document.getElementById('notes').value,getCartPricing().subtotal]);
   document.getElementById('orderConfirmationPreview').textContent=message;
   const confirmation=document.getElementById('orderConfirmation');
   confirmation.classList.add('open');
@@ -2469,6 +2463,8 @@ function closeOrderConfirmation(){
 
 async function confirmCheckout(){
   if(!window.gfCheckoutUrl||window.gfSavingOrder)return;
+  const currentFingerprint=JSON.stringify([cart,cartColorPreference,appliedCoupon,document.getElementById('deliveryMethod').value,document.getElementById('deliveryAddress').value.trim(),document.getElementById('requestedDeliveryDate').value,document.getElementById('paymentMethod').value,document.getElementById('customer').value,document.getElementById('customerPhone').value,document.getElementById('notes').value,getCartPricing().subtotal]);
+  if(currentFingerprint!==window.gfCheckoutFingerprint){closeOrderConfirmation();checkout();return;}
   const trackingAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const trackingBytes=crypto.getRandomValues(new Uint8Array(12));
   const trackingCode=Array.from(trackingBytes,b=>trackingAlphabet[b&31]).join('');
@@ -2502,8 +2498,10 @@ async function confirmCheckout(){
     };
     const {error}=await db.from('orders').insert(payload);
     if(error)throw error;
-    const checkoutUrl=window.gfCheckoutUrl;
+    const checkoutUrl=window.gfCheckoutUrl+encodeURIComponent('\n🌻 Acompanhamento: '+GF_PUBLIC_BASE+'acompanhar.html?codigo='+trackingCode);
+    window.gfCheckoutUrl=null;
     closeOrderConfirmation();
+    cart={};persist();clearStoreCoupon();
     // Navigate in the same tab: avoids Android Chrome popup blocking and hands off to WhatsApp.
     window.location.assign(checkoutUrl);
   }catch(error){
