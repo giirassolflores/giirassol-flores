@@ -24,11 +24,19 @@ const products=[
 ];
 const settings={id:1,whatsapp:'5500000000000',instagram:'teste',lead_time:'2 a 7 dias',hero_title:'Flores artesanais',hero_subtitle:'Presentes feitos à mão',hero_button_text:'Ver produtos',hero_button_link:'#products',shortcuts:[],seasonal_campaigns:[],theme_bg:'#fff9ef',theme_surface:'#ffffff',theme_primary:'#687c52',theme_accent:'#f5e6b8',theme_text:'#4d473b',theme_header:'#fff8e9',theme_secondary:'#877d6b',theme_details:'#687c52'};
 const data={products,store_settings:[settings],bouquet_price_rules:[{first_flower:50,extra_flower:25,special_surcharge:10}],customer_reviews:[],orders:[],order_events:[],coupons:[],loyalty_transactions:[],customer_profiles:[],product_waitlist:[],product_stock_movements:[]};
+if(location.search.includes('qaorders')) data.orders.push({
+ id:'qa-order-1',order_number:971,created_at:'2026-12-20T10:00:00Z',status:'recebido',
+ customer_name:'Cliente fictícia de teste',customer_phone:'5500000000000',
+ partial_total:75,payment_status:'pendente',amount_received:0,delivery_method:'Retirada na loja',
+ payment_method:'Pix',delivery_date:'2099-01-01',tracking_code_short:'ABCDEFGHJKLM',
+ items:[{id:1,name:'Flor de teste',category:'Flores',quantity:2,unit_price:37.5}],
+ color_preference:{tones:['Rosa'],custom:'Cor creme'},notes:'Mensagem fictícia para testar a ficha completa do pedido.'
+ });
 window.qaCalls=[];
 const client={
  from(table){
-  let result=data[table]||[],single=false,write=false;
-  const q={select(){return q},eq(k,v){result=result.filter(x=>x[k]===v);return q},order(){return q},limit(){return q},range(){return q},in(){return q},gte(){return q},lte(){return q},maybeSingle(){single=true;return q},single(){single=true;return q},insert(payload){window.qaCalls.push({table,payload});if(table==='orders')localStorage.setItem('qa_order_payload',JSON.stringify(payload));write=true;return q},update(payload){window.qaCalls.push({table,payload});write=true;return q},upsert(){write=true;return q},delete(){write=true;return q},then(resolve,reject){return Promise.resolve({data:write?null:single?(result[0]||null):result,error:write&&table==='orders'&&window.qaFailOrder?{message:'Falha simulada'}:null}).then(resolve,reject)}};return q;
+  let result=data[table]||[],single=false,write=false,updatePayload=null;
+  const q={select(){return q},eq(k,v){result=result.filter(x=>x[k]===v);return q},order(){return q},limit(){return q},range(){return q},in(){return q},gte(){return q},lte(){return q},maybeSingle(){single=true;return q},single(){single=true;return q},insert(payload){window.qaCalls.push({table,payload});if(table==='orders')localStorage.setItem('qa_order_payload',JSON.stringify(payload));write=true;return q},update(payload){window.qaCalls.push({table,payload});updatePayload=payload;write=true;return q},upsert(){write=true;return q},delete(){write=true;return q},then(resolve,reject){if(updatePayload&&table==='orders'&&window.qaRejectOrder)return Promise.reject(new Error('Falha de conexão simulada')).then(resolve,reject);if(updatePayload&&table==='orders'&&!window.qaFailOrder&&location.search.includes('qaorders'))result.forEach(row=>Object.assign(row,updatePayload));return Promise.resolve({data:write?null:single?(result[0]||null):result,error:write&&table==='orders'&&window.qaFailOrder?{message:'Falha simulada'}:null}).then(resolve,reject)}};return q;
  },
  rpc(name,args){if(name==='get_order_tracking')return Promise.resolve({data:{customer_name:'Cliente',status:'em_producao',status_updated_at:'2026-12-20T10:00:00Z',created_at:'2026-12-20T10:00:00Z',items:[{name:'Flor de teste',quantity:2}]},error:null});if(name==='validate_store_coupon')return Promise.resolve({data:args.p_code==='TESTE'?{code:'TESTE',discount_type:'fixed',discount_value:5}:null,error:null});return Promise.resolve({data:null,error:null});},
  auth:{getSession:async()=>({data:{session:location.search.includes('qaadmin')?{user:{email:__OWNER__}}:null},error:null}),getUser:async()=>({data:{user:{email:__OWNER__}}}),signOut:async()=>({error:null}),signInWithPassword:async()=>({error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},

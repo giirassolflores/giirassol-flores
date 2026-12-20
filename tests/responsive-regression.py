@@ -55,6 +55,32 @@ with sync_playwright() as pw:
                 page.locator('#app').wait_for(state='visible')
             verify(page,f'{key} {name}{query}')
             if name=='admin.html' and query:
+                menu=page.locator('#adminMenuToggle')
+                search=page.locator('#adminQuickSearch')
+                if menu.is_visible():
+                    menu.click()
+                    if not page.locator('#adminSidebar').evaluate('el=>el.contains(document.activeElement)&&el.getAttribute("role")==="dialog"') or not page.locator('#adminPanels').evaluate('el=>el.inert'):
+                        failures.append([key,'drawer focus and background'])
+                    search.focus()
+                    page.keyboard.press('Shift+Tab')
+                    if not page.locator('#adminNav button').last.evaluate('el=>el===document.activeElement'):
+                        failures.append([key,'drawer keyboard loop'])
+                    page.keyboard.press('Escape')
+                    if menu.get_attribute('aria-expanded')!='false' or not menu.evaluate('el=>el===document.activeElement') or page.locator('#adminPanels').evaluate('el=>el.inert'):
+                        failures.append([key,'drawer Escape and focus restore'])
+                    menu.click()
+                search.fill('pedido')
+                matches=page.locator('.admin-panel.active').count()
+                if matches<2 or page.locator('.admin-panel.active > .card:visible').count()<2:
+                    failures.append([key,'search results across panels',matches])
+                if menu.is_visible():
+                    search.press('Enter')
+                    if menu.get_attribute('aria-expanded')!='false':failures.append([key,'search Enter'])
+                    menu.click()
+                search.fill('sem-resultados-qa-876543')
+                if page.locator('.admin-panel.active').count()!=0:failures.append([key,'empty search'])
+                search.fill('')
+                if menu.is_visible():page.keyboard.press('Escape')
                 panels=page.locator('#adminNav button[data-panel]').evaluate_all('(els)=>els.map(el=>el.dataset.panel)')
                 for panel in panels:
                     menu=page.locator('#adminMenuToggle')
@@ -76,6 +102,36 @@ with sync_playwright() as pw:
                 cart_control.click()
                 verify(page,f'{key} cart')
                 page.keyboard.press('Escape')
+        # Test a populated order form independently from the empty-fixture comparison.
+        page.goto(f'{origin}/depois/admin.html?qaadmin=1&qaorders=1',wait_until='domcontentloaded')
+        page.locator('#app').wait_for(state='visible')
+        menu=page.locator('#adminMenuToggle')
+        if menu.is_visible(): menu.click()
+        page.locator('#adminNav button[data-panel="pedidos"]').click()
+        order=page.locator('.order-admin-card[data-order-id="qa-order-1"]')
+        order.wait_for()
+        order.locator('.order-full-details summary').click()
+        verify(page,f'{key} populated order details')
+        order.locator('.payment-status').select_option('parcial')
+        order.locator('.payment-amount').fill('0')
+        order.locator('.save-order').click()
+        if 'Informe quanto' not in order.locator('.order-save-msg').inner_text() or page.evaluate('qaCalls.filter(c=>c.table==="orders").length')!=0:
+            failures.append([key,'invalid payment was not blocked'])
+        order.locator('.payment-amount').fill('25')
+        order.locator('.payment-via').select_option('Pix')
+        order.locator('.order-status').select_option('em_producao')
+        page.evaluate('window.qaRejectOrder=true')
+        order.locator('.save-order').click()
+        order.locator('.save-order').wait_for()
+        if 'Não foi possível confirmar' not in order.locator('.order-save-msg').inner_text() or not order.locator('.save-order').is_enabled():
+            failures.append([key,'network error recovery'])
+        page.evaluate('window.qaRejectOrder=false')
+        order.locator('.save-order').click()
+        page.wait_for_function("document.querySelector('.order-admin-card .order-save-msg')?.textContent.includes('atualizados')")
+        payload=page.evaluate('qaCalls.filter(c=>c.table==="orders").at(-1).payload')
+        if payload['status']!='em_producao' or payload['payment_status']!='parcial' or payload['amount_received']!=25 or payload['payment_received_via']!='Pix':
+            failures.append([key,'order save payload',payload])
+        verify(page,f'{key} saved order')
         if errors: failures.append([key,'JS errors',errors])
         context.close()
         print(f'{key}: validated',flush=True)
