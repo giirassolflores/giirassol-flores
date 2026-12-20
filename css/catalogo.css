@@ -1514,3 +1514,8 @@ main.wrap#catalogArea{
   .promotions-grid::-webkit-scrollbar-track{background:#8E1717;border-radius:8px}
   .promotions-grid::-webkit-scrollbar-thumb{background:#FFF0C2;border-radius:8px}
 }
+
+/* Accessible motion control; stays within the existing carousel rather than changing the page layout. */
+.carousel-pause{position:absolute;z-index:4;top:8px;right:20px;background:#fffaf1;color:#40331d;border:1px solid #d4c19e;box-shadow:0 1px 5px #0003;border-radius:999px;padding:6px 11px;min-height:32px;font:700 12px "Lato",Arial,sans-serif;cursor:pointer}
+.carousel-pause[hidden]{display:none!important}
+@media(max-width:700px){.carousel-pause{right:14px;top:8px}}
