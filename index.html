@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="./css/catalogo.css">
+<link rel="stylesheet" href="./css/catalogo.css?v=carousel-a11y-1">
 
 
 
@@ -72,13 +72,13 @@
   <img id="storeLogo" class="store-logo" src="" alt="Logo Giirassol Flores" style="display:none">
   <div class="mobile-head-actions">
     <button class="mobile-head-action" type="button" onclick="toggleSearch()" aria-label="Pesquisar"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
-    <button class="mobile-head-action cart-head" type="button" onclick="toggleCart()" aria-label="Abrir carrinho"><svg viewBox="0 0 24 24"><path d="M2 3h2l2.2 12.2a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 1.9-1.4L22 8H5"/><circle cx="9" cy="21" r="1.2"/><circle cx="18" cy="21" r="1.2"/></svg><span id="headCount">0</span></button>
+    <button class="mobile-head-action cart-head" type="button" onclick="toggleCart()" aria-controls="cart" aria-expanded="false" aria-label="Abrir carrinho"><svg viewBox="0 0 24 24"><path d="M2 3h2l2.2 12.2a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 1.9-1.4L22 8H5"/><circle cx="9" cy="21" r="1.2"/><circle cx="18" cy="21" r="1.2"/></svg><span id="headCount">0</span></button>
   </div>
   <img class="header-decor decor-right" id="decorHeaderRight" alt="" aria-hidden="true">
 </header>
 
 
-<div class="mobile-search" id="mobileSearch"><input id="mobileSearchInput" type="search" class="field" placeholder="Buscar produtos..." oninput="searchProducts(this.value)"></div>
+<div class="mobile-search" id="mobileSearch"><input id="mobileSearchInput" aria-label="Buscar produtos" type="search" class="field" placeholder="Buscar produtos..." oninput="searchProducts(this.value)"></div>
 <div class="mobile-menu-shade" id="mobileMenuShade" onclick="toggleMobileMenu(false)"></div>
 <aside class="mobile-drawer" id="mobileDrawer" aria-label="Menu da loja">
   <div class="drawer-head"><b>Menu</b><button type="button" onclick="toggleMobileMenu(false)" aria-label="Fechar menu">✕</button></div>
@@ -99,7 +99,7 @@
 <section class="hero"><div class="hero-inner" id="heroInner"><img class="hero-decor hero-decor-lt" id="decorHeroLeftTop" alt="" aria-hidden="true"><img class="hero-decor hero-decor-lb" id="decorHeroLeftBottom" alt="" aria-hidden="true"><img class="hero-decor hero-decor-rt" id="decorHeroRightTop" alt="" aria-hidden="true"><img class="hero-decor hero-decor-rb" id="decorHeroRightBottom" alt="" aria-hidden="true"><div class="hero-copy"><h2>Flores que encantam</h2><p>Buquês e presentes para tornar cada momento especial.</p><a class="btn" href="#products">Comprar agora</a></div></div></section>
 <section class="inspiration-band" aria-label="Carrossel de inspirações">
   <h2 class="inspiration-title">Carrossel de inspirações</h2>
-  <section class="carousel-wrap"><div class="shortcuts" id="shortcuts"></div><button class="carousel-arrow prev" id="carouselPrev" aria-label="Fotos anteriores">‹</button><button class="carousel-arrow next" id="carouselNext" aria-label="Próximas fotos">›</button></section>
+  <section class="carousel-wrap"><div class="shortcuts" id="shortcuts"></div><button class="carousel-arrow prev" id="carouselPrev" aria-label="Fotos anteriores">‹</button><button class="carousel-arrow next" id="carouselNext" aria-label="Próximas fotos">›</button><button class="carousel-pause" id="carouselPause" type="button" aria-label="Pausar carrossel" hidden>Pausar</button></section>
   <img id="decorInspirationBottom" class="inspiration-bottom-decor" alt="" aria-hidden="true">
 </section>
 <section class="promotions-section" id="promotionsSection" aria-label="Promoções do mês" hidden>
@@ -175,20 +175,20 @@
 </button>
 
 <div class="cartbox">
-  <button class="carttoggle" onclick="toggleCart()">
+  <button class="carttoggle" onclick="toggleCart()" aria-controls="cart" aria-expanded="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h2l2.2 12.2a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 1.9-1.4L22 8H5"/><circle cx="9" cy="21" r="1.2"/><circle cx="18" cy="21" r="1.2"/></svg>
     Carrinho (<span id="count">0</span>)
   </button>
 </div>
 <nav class="mobile-bottom-nav" aria-label="Navegação principal">
   <button class="active" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></svg>Início</button>
-  <button type="button" onclick="toggleCart()"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM7 8h10M7 12h10M7 16h6"/></svg>Pedidos</button>
+  <button type="button" onclick="toggleCart()" aria-controls="cart" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM7 8h10M7 12h10M7 16h6"/></svg>Pedidos</button>
   <button type="button" onclick="contactStore()"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-5.1A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9 8.5c.6 2.7 2.2 4.3 5 5"/></svg>Contato</button>
 </nav>
 
-<aside id="cart" class="panel">
+<aside id="cart" class="panel" aria-labelledby="cartTitle" aria-hidden="true">
   <div style="display:flex;justify-content:space-between;align-items:center">
-    <h3>Seu pedido</h3>
+    <h3 id="cartTitle">Seu pedido</h3>
     <button class="btn secondary" onclick="toggleCart()">Fechar</button>
   </div>
 
@@ -198,8 +198,8 @@
   <div id="cartItems"></div>
   <div class="coupon-box" style="padding:12px 0;border-top:1px solid var(--line);margin-top:8px"><label for="couponInput"><strong>Tem um cupom de desconto?</strong></label><div style="display:flex;gap:8px"><input id="couponInput" class="field" style="margin:5px 0;flex:1;text-transform:uppercase" maxlength="30" placeholder="Digite seu cupom"><button class="btn" type="button" onclick="applyStoreCoupon()">Aplicar</button></div><p id="couponStatus" class="notice" role="status" aria-live="polite"></p></div>
 
-  <label>Seu nome</label>
-  <input id="customer" class="field" placeholder="Como podemos chamar você?">
+  <label for="customer">Seu nome</label>
+  <input id="customer" autocomplete="name" class="field" placeholder="Como podemos chamar você?">
   <label for="customerPhone">Seu WhatsApp (para avisos do pedido)</label>
   <input id="customerPhone" class="field" type="tel" inputmode="tel" placeholder="(DDD) 9XXXX-XXXX" autocomplete="tel">
 
@@ -226,7 +226,7 @@
     <option value="Dinheiro">Dinheiro em espécie</option>
   </select>
 
-  <label>Observações / personalização</label>
+  <label for="notes">Observações / personalização</label>
   <textarea id="notes" class="field" rows="3"
     placeholder="Cores, mensagem do cartão, data desejada..."></textarea>
 
@@ -278,7 +278,7 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
-<script src="./js/catalogo.js?v=18dc2df"></script>
+<script src="./js/catalogo.js?v=carousel-a11y-1"></script>
 
 
 </body>
