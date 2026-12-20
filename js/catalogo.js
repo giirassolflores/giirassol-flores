@@ -184,7 +184,7 @@ const leadInfo=document.getElementById('storeLeadInfo');if(leadInfo){const lead=
   const gallerySources=entries.length?entries:products.filter(p=>p&&p.image).slice(0,8).map(p=>p.image);
   gallerySources.forEach((src,i)=>{
     const link=document.createElement('a');link.className='shortcut';link.href='#tabs';
-    const img=document.createElement('img');img.loading=i<3?'eager':'lazy';img.decoding='async';img.fetchPriority=i<3?'auto':'low';img.src=resolveProductImage(src);img.alt='Destaque da Giirassol Flores';
+    const img=document.createElement('img');img.loading=i===0?'eager':'lazy';img.decoding='async';img.fetchPriority=i===0?'high':'low';img.src=resolveProductImage(src);img.alt='Destaque da Giirassol Flores';
     img.onerror=()=>{
       const fallback=products.filter(p=>p&&p.image).map(p=>p.image).find((candidate,j)=>j!==i&&candidate!==src);
       if(fallback&&!img.dataset.fallback){img.dataset.fallback='1';img.src=resolveProductImage(fallback);}
@@ -301,18 +301,19 @@ function openProductWaitlist(id,name){const p=products.find(x=>String(x.id)===St
 function closeProductWaitlist(){const m=document.getElementById('productWaitlistModal');if(m)m.classList.remove('open');document.body.style.overflow='';}
 async function submitProductWaitlist(e){e.preventDefault();const form=e.currentTarget,btn=form.querySelector('button[type="submit"]'),feedback=document.getElementById('waitlistFeedback'),name=form.elements.name.value.trim(),phone=form.elements.phone.value.replace(/\D/g,'');if(name.length<2||phone.length<10||phone.length>13){feedback.textContent='Confira seu nome e informe um WhatsApp válido com DDD.';return;}const p=products.find(x=>String(x.id)===String(window.gfWaitlistProductId));const productName=p?.name||window.gfWaitlistProductName;if(!productName||productName==='Produto selecionado'){feedback.textContent='Não conseguimos identificar o produto. Feche e abra novamente o botão.';return;}btn.disabled=true;feedback.textContent='Registrando seu interesse...';try{const {error}=await db.from('product_waitlist').insert({product_id:p?.id??null,product_name:productName,customer_name:name,customer_phone:phone});if(error){if(error.code==='23505'||/duplicate key/i.test(error.message||''))throw new Error('Este WhatsApp já está na lista de espera deste produto.');throw error;}feedback.textContent='Prontinho! Seu nome foi incluído. Avisaremos pelo WhatsApp quando voltar. 💛';form.reset();setTimeout(closeProductWaitlist,2600);}catch(error){feedback.textContent=error.message||'Não foi possível registrar agora. Tente novamente.';}finally{btn.disabled=false;}}
 document.addEventListener('click',function(e){const button=e.target.closest&&e.target.closest('[data-waitlist-id]');if(!button)return;e.preventDefault();e.stopPropagation();openProductWaitlist(button.getAttribute('data-waitlist-id'),button.getAttribute('data-product-name'));},true);
+function normalizeCatalogSearch(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase('pt-BR');}
 function renderPromotions(term){
   const section=document.getElementById('promotionsSection');
   const grid=document.getElementById('promotionsGrid');
   if(!section||!grid)return;
-  const query=String(term||'').trim().toLocaleLowerCase('pt-BR');
+  const query=normalizeCatalogSearch(term);
   const offers=products.filter(p=>
     p.active!==false&&
     p.promo_active===true&&
     p.promo_price!==null&&p.promo_price!==''&&p.promo_price!==undefined&&
     Number.isFinite(Number(p.promo_price))&&Number(p.promo_price)>=0&&
     (p.price!==null&&p.price!==''&&p.price!==undefined)&&
-    (!query||[p.name,p.category].filter(Boolean).join(' ').toLocaleLowerCase('pt-BR').includes(query))
+    (!query||normalizeCatalogSearch([p.name,p.category,p.description].filter(Boolean).join(' ')).includes(query))
   );
   if(favoritesOnly||!offers.length){
     section.hidden=true;
@@ -337,8 +338,8 @@ function renderPromotions(term){
 function renderFeaturedProducts(term){
   const section=document.getElementById('featuredSection'),grid=document.getElementById('featuredGrid');
   if(!section||!grid)return;
-  const query=String(term||'').trim().toLocaleLowerCase('pt-BR');
-  const items=products.filter(p=>p.featured===true&&p.active!==false&&p.available!==false&&(!query||[p.name,p.category].filter(Boolean).join(' ').toLocaleLowerCase('pt-BR').includes(query)));
+  const query=normalizeCatalogSearch(term);
+  const items=products.filter(p=>p.featured===true&&p.active!==false&&p.available!==false&&(!query||normalizeCatalogSearch([p.name,p.category,p.description].filter(Boolean).join(' ')).includes(query)));
   if(favoritesOnly||!items.length){section.hidden=true;grid.innerHTML='';return;}
   section.hidden=false;
   grid.innerHTML=items.map(p=>{
@@ -356,14 +357,14 @@ function renderFeaturedProducts(term){
 
 function renderProducts() {
   updateFavoritesTools();
-  const term=String(document.getElementById('mobileSearchInput')?.value||'').trim().toLocaleLowerCase('pt-BR');
+  const term=normalizeCatalogSearch(document.getElementById('mobileSearchInput')?.value);
   renderPromotions(term);
   renderFeaturedProducts(term);
   const priceRange=document.getElementById('catalogPriceFilter')?.value||'all';
   const list=products.filter(p=>{
     const inCategory=active==='Todos'||canonicalCategory(p.category)===active;
     const isFavorite=favorites.includes(String(p.id));
-    const matchesSearch=!term||[p.name,p.category].filter(Boolean).join(' ').toLocaleLowerCase('pt-BR').includes(term);
+    const matchesSearch=!term||normalizeCatalogSearch([p.name,p.category,p.description].filter(Boolean).join(' ')).includes(term);
     const rawEffectivePrice=p.promo_active&&p.promo_price!==null&&p.promo_price!==undefined&&p.promo_price!==''?p.promo_price:p.price;
     const effectivePrice=rawEffectivePrice===null||rawEffectivePrice===undefined||rawEffectivePrice===''?NaN:Number(rawEffectivePrice);
     let matchesPrice=true;
@@ -442,7 +443,7 @@ function openProductDetails(id){
   const p=products.find(x=>String(x.id)===String(id));if(!p)return;
   const hasPrice=p.price!==null&&p.price!==''&&p.price!==undefined;
   const priceHtml=p.promo_active&&p.promo_price!=null?'<span class="old-price">'+money(p.price)+'</span> <span class="sale-tag">PROMOÇÃO</span><br>'+money(p.promo_price):(hasPrice?money(p.price):'Valor a confirmar');
-  const imageHtml=p.image?'<img class="product-dialog-image" src="'+escapeProductText(resolveProductImage(p.image))+'" alt="'+escapeProductText(p.name)+'">':'<div class="noimage product-dialog-image">Foto a adicionar</div>';
+  const imageHtml=p.image?'<img class="product-dialog-image" decoding="async" src="'+escapeProductText(resolveProductImage(p.image))+'" alt="'+escapeProductText(p.name)+'">':'<div class="noimage product-dialog-image">Foto a adicionar</div>';
   const note=(p.category==='Flores especiais')?('Valor calculado automaticamente: primeira flor '+money(bouquetPriceRules.first_flower)+', cada adicional + '+money(bouquetPriceRules.extra_flower)+' e acréscimo de '+money(bouquetPriceRules.special_surcharge)+' por flor especial.'):(p.category==='Flores'?('Valor calculado automaticamente: primeira flor '+money(bouquetPriceRules.first_flower)+' e cada adicional + '+money(bouquetPriceRules.extra_flower)+'.'):'Consulte a disponibilidade pelo atendimento.');
   const outOfStock=p.stock_quantity!==null&&p.stock_quantity!==undefined&&Number(p.stock_quantity)<=0;const availabilityHtml=p.available===false||outOfStock?'<div class="unavailable-label">Indisponível no momento<button class="waitlist-cta" type="button" data-waitlist-id="'+p.id+'" data-product-name="'+escapeProductText(p.name)+'">Avise-me quando voltar</button></div>':'<button class="product-dialog-add" type="button" onclick="add('+p.id+',null);closeProductDetails()">Adicionar ao carrinho</button>';
   const descriptionHtml=p.description?'<div class="product-dialog-description">'+escapeProductText(p.description).replace(/\n/g,'<br>')+'</div>':'';
@@ -501,7 +502,7 @@ function renderCart() {
     ? items.map(x=>`
       <div class="cartrow">
         ${x.p.image
-          ? `<img src="${resolveProductImage(x.p.image)}" alt="">`
+          ? `<img src="${escapeProductText(resolveProductImage(x.p.image))}" alt="" loading="lazy" decoding="async">`
           : `<div class="noimage">Sem foto</div>`
         }
         <div>
@@ -642,6 +643,8 @@ function checkout() {
   const requestedDeliveryDate=document.getElementById('requestedDeliveryDate').value;
   const todayKey=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   const paymentMethod=document.getElementById('paymentMethod').value;
+  const availableStockIssues=ids.filter(id=>{const p=products.find(x=>String(x.id)===String(id));return p?.stock_quantity!=null&&Number(cart[id])>Number(p.stock_quantity);});
+  if(availableStockIssues.length){alert('Revise as quantidades: um produto não possui estoque suficiente.');return;}
   if(!requestedDeliveryDate){alert('Selecione a data desejada para receber ou retirar o pedido.');return;}
   if(requestedDeliveryDate<todayKey){alert('A data desejada não pode ser anterior a hoje.');return;}
   if(!deliveryMethod){alert('Selecione entrega em domicílio ou retirada na loja.');return;}
@@ -767,7 +770,7 @@ async function confirmCheckout(){
   }catch(error){
     console.error('Falha ao registrar pedido',error);
     const detail=error&&error.message?error.message:'Erro inesperado';
-    alert('Não foi possível registrar seu pedido. Nenhuma encomenda foi enviada. Detalhe: '+detail);
+    alert('Não foi possível confirmar o registro do pedido. O carrinho foi preservado. Se a conexão caiu durante o envio, confirme com a loja antes de tentar novamente.');
   }finally{
     window.gfSavingOrder=false;
     if(button){button.disabled=false;button.textContent='Enviar pelo WhatsApp';}
