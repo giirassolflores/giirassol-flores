@@ -1,0 +1,90 @@
+from pathlib import Path
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+from playwright.sync_api import sync_playwright
+from PIL import Image
+import io, json, re, sys
+root=Path(sys.argv[1] if len(sys.argv)>1 else 'qa').resolve()
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*args): pass
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
+Thread(target=server.serve_forever,daemon=True).start()
+origin=f'http://127.0.0.1:{server.server_port}'
+owner=re.search(r'const OWNER="([^"]+)"',(root/'antes/admin.html').read_text())[1]
+mock=r"""
+(()=> {
+const products=[
+{id:1,name:'Flor comum de teste',category:'Flores',price:null,active:true,available:true,image:'images/1.jpeg',sort_order:1,stock_quantity:null,featured:true},
+{id:2,name:'Flor especial de teste',category:'Flores especiais',price:null,active:true,available:true,image:'images/2.jpeg',sort_order:2,stock_quantity:8},
+{id:3,name:'Adicional de teste',category:'Adicionais',price:20,active:true,available:true,image:'images/3.jpeg',sort_order:3,stock_quantity:2,promo_active:true,promo_price:15},
+{id:4,name:'Produto indisponível',category:'Pelúcias',price:25,active:true,available:false,image:'images/4.jpeg',sort_order:4,stock_quantity:0}
+];
+const settings={id:1,whatsapp:'5500000000000',instagram:'teste',lead_time:'2 a 7 dias',hero_title:'Flores artesanais',hero_subtitle:'Presentes feitos à mão',hero_button_text:'Ver produtos',hero_button_link:'#products',shortcuts:[],seasonal_campaigns:[],theme_bg:'#fff9ef',theme_surface:'#ffffff',theme_primary:'#687c52',theme_accent:'#f5e6b8',theme_text:'#4d473b',theme_header:'#fff8e9',theme_secondary:'#877d6b',theme_details:'#687c52'};
+const data={products,store_settings:[settings],bouquet_price_rules:[{first_flower:50,extra_flower:25,special_surcharge:10}],customer_reviews:[],orders:[],order_events:[],coupons:[],loyalty_transactions:[],customer_profiles:[],product_waitlist:[],product_stock_movements:[]};
+window.qaCalls=[];
+const client={
+ from(table){
+  let result=data[table]||[],single=false,write=false;
+  const q={select(){return q},eq(k,v){result=result.filter(x=>x[k]===v);return q},order(){return q},limit(){return q},range(){return q},in(){return q},gte(){return q},lte(){return q},maybeSingle(){single=true;return q},single(){single=true;return q},insert(payload){window.qaCalls.push({table,payload});write=true;return q},update(payload){window.qaCalls.push({table,payload});write=true;return q},upsert(){write=true;return q},delete(){write=true;return q},then(resolve,reject){return Promise.resolve({data:write?null:single?(result[0]||null):result,error:null}).then(resolve,reject)}};return q;
+ },
+ rpc(name,args){if(name==='get_order_tracking')return Promise.resolve({data:{customer_name:'Cliente',status:'em_producao',status_updated_at:'2026-12-20T10:00:00Z',created_at:'2026-12-20T10:00:00Z',items:[{name:'Flor de teste',quantity:2}]},error:null});if(name==='validate_store_coupon')return Promise.resolve({data:args.p_code==='TESTE'?{code:'TESTE',discount_type:'fixed',discount_value:5}:null,error:null});return Promise.resolve({data:null,error:null});},
+ auth:{getSession:async()=>({data:{session:location.search.includes('qaadmin')?{user:{email:__OWNER__}}:null},error:null}),getUser:async()=>({data:{user:{email:__OWNER__}}}),signOut:async()=>({error:null}),signInWithPassword:async()=>({error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+ storage:{from(){return {getPublicUrl(){return {data:{publicUrl:'images/1.jpeg'}}}}}}
+}; window.supabase={createClient:()=>client};
+})();
+""".replace('__OWNER__',json.dumps(owner))
+im=Image.new('RGB',(160,160),'#e8decf');buf=io.BytesIO();im.save(buf,format='PNG');placeholder=buf.getvalue()
+jsmetrics=r"""() => ({title:document.title, bodyWidth:document.body.scrollWidth, vw:innerWidth, height:document.body.scrollHeight, rules:[...document.styleSheets].reduce((sum,s)=>{try{return sum+s.cssRules.length}catch(e){return sum}},0), elements:[...document.querySelectorAll('h1,h2,header,main,.product,.carttoggle,#app,#login,#trackingResult,tbody tr,.admin-nav,button')].filter(x=>x.getBoundingClientRect().width>0&&x.getBoundingClientRect().height>0).slice(0,100).map(x=>{const b=x.getBoundingClientRect(),s=getComputedStyle(x);return [x.tagName,x.id,x.className?.toString().slice(0,100),x.textContent.trim().slice(0,75),Math.round(b.x),Math.round(b.y),Math.round(b.width),Math.round(b.height),s.fontSize,s.color,s.backgroundColor,s.display]})})"""
+def handle(route):
+    u=route.request.url
+    if '@supabase/supabase-js@' in u:
+        route.fulfill(status=200,content_type='application/javascript',body=mock)
+    elif route.request.resource_type=='image':
+        route.fulfill(status=200,content_type='image/png',body=placeholder)
+    elif u.startswith(origin):
+        route.continue_()
+    elif 'wa.me/' in u:
+        route.fulfill(status=200,content_type='text/html',body='<h1>WhatsApp simulado</h1>')
+    elif route.request.resource_type=='stylesheet':
+        route.fulfill(status=200,content_type='text/css',body='')
+    else: route.abort()
+failures=[]
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+    for width,height in [(390,844),(1440,900)]:
+        for name,query in [('index.html',''),('admin.html',''),('admin.html','?qaadmin=1'),('acompanhar.html','?codigo=ABCDEFGHJKLM'),('links.html',''),('prices.html','')]:
+            variants=[]
+            for variant in ['antes','depois']:
+                context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1,locale='pt-BR')
+                context.route('**/*',handle)
+                page=context.new_page()
+                errors=[]
+                page.on('pageerror',lambda e:errors.append(str(e)))
+                page.on('dialog',lambda d:d.dismiss())
+                page.goto(f'{origin}/{variant}/{name}{query}',wait_until='domcontentloaded')
+                page.wait_for_timeout(250)
+                metrics=page.evaluate(jsmetrics)
+                if variant=='depois' and errors: failures.append([name,width,query,'JS errors',errors])
+                if variant=='depois' and name=='index.html':
+                    result=page.evaluate("""async()=>{add(1,null);add(2,null);add(2,null);add(3,null);const p=getCartPricing();document.getElementById('customerPhone').value='5500000000000';document.getElementById('couponInput').value='TESTE';await applyStoreCoupon();return {subtotal:p.subtotal,discount:appliedCoupon?.discount_value,cartCount:Object.values(cart).reduce((a,b)=>a+b,0),products:products.length}}""")
+                    if result!={'subtotal':135,'discount':5,'cartCount':4,'products':4}:failures.append([name,width,'cart',result])
+                    # Verify confirmation preview without submission or actual WhatsApp.
+                    result=page.evaluate("""()=>{document.getElementById('customer').value='Cliente teste';document.getElementById('requestedDeliveryDate').value='2099-01-01';document.getElementById('deliveryMethod').value='Retirada na loja';document.getElementById('paymentMethod').value='Pix';checkout();return {open:document.getElementById('orderConfirmation').classList.contains('open'),text:document.getElementById('orderConfirmationPreview').textContent}}""")
+                    if not result['open'] or '130,00' not in result['text']:failures.append([name,width,'checkout',result])
+                if variant=='depois' and name=='acompanhar.html' and 'Em produção' not in page.locator('#trackingResult').inner_text():failures.append([name,width,'tracking',page.locator('#trackingResult').inner_text()])
+                if variant=='depois' and name=='admin.html' and query and not page.locator('#app').is_visible():failures.append([name,width,'mock login',False])
+                variants.append((metrics,errors))
+                context.close()
+            old,new=variants
+            # Check rule totals, layout and all significant visible controls at same viewport.
+            equal=old[0]==new[0]
+            print(json.dumps({'page':name,'mode':query or 'public','width':width,'same_layout':equal,'old_rules':old[0]['rules'],'new_rules':new[0]['rules'],'old_errors':old[1],'new_errors':new[1]},ensure_ascii=False),flush=True)
+            if not equal:
+                diffs={k:[old[0][k],new[0][k]] for k in old[0] if old[0][k]!=new[0][k] and k!='elements'}
+                elementdiff=[(a,b) for a,b in zip(old[0]['elements'],new[0]['elements']) if a!=b][:3]
+                failures.append([name,width,query,'layout',diffs,elementdiff,len(old[0]['elements']),len(new[0]['elements'])])
+    browser.close()
+server.shutdown()
+print('FAILURES:',json.dumps(failures,ensure_ascii=False),flush=True)
+sys.exit(bool(failures))
