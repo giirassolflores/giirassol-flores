@@ -36,3 +36,11 @@ Os testes verificam os caminhos dos estilos e scripts, a sintaxe JavaScript e o 
 ## Banco de dados
 
 Os arquivos em `supabase/migrations/` documentam as migrações de preços, estoque e cupons já aplicadas no projeto em produção. Não são um esquema inicial completo: existem migrações históricas no Supabase anteriores a esse conjunto. Não reaplicar sobre produção sem verificar o histórico. Nunca publicar credenciais de administração.
+
+## Validação de mudanças e proteção dos dados
+
+- O workflow `database-regression.yml` usa PostgreSQL 16 descartável com esquema mínimo e dados fictícios. Aplica as migrações reais de preço/estoque/cupons e verifica o ciclo de reservas, falha atômica, preços adulterados, promoções e privacidade. Nunca usa credenciais ou pedidos de produção.
+- O workflow `regression.yml` verifica código e navegação simulada em 320, 390, 768 e 1440 px. A validação não substitui a conferência no site publicado.
+- Antes de publicar: rever a PR, verificar todos os testes, confirmar que a versão atual está registrada no Git e conferir o carregamento após publicação. Não criar pedidos fictícios em produção.
+- Antes de alterar o banco: verificar políticas RLS, plano e cópia recuperável; testar mudanças isoladamente, revisar a migração e verificar novamente as contagens e os diagnósticos. Serviços pagos exigem autorização da proprietária.
+- Acesso administrativo real e verificações de configuração de Auth requerem uma sessão autorizada da proprietária. Nunca pedir a senha no chat.
