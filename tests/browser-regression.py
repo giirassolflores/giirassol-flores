@@ -11,7 +11,9 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
 Thread(target=server.serve_forever,daemon=True).start()
 origin=f'http://127.0.0.1:{server.server_port}'
-owner=re.search(r'const OWNER="([^"]+)"',(root/'antes/admin.html').read_text())[1]
+owner_source=root/'antes/js/admin.js'
+if not owner_source.exists(): owner_source=root/'antes/admin.html'
+owner=re.search(r'const OWNER="([^"]+)"',owner_source.read_text())[1]
 mock=r"""
 (()=> {
 const products=[
@@ -67,7 +69,7 @@ with sync_playwright() as pw:
                 metrics=page.evaluate(jsmetrics)
                 if variant=='depois' and errors: failures.append([name,width,query,'JS errors',errors])
                 if variant=='depois' and name=='index.html':
-                    result=page.evaluate("""async()=>{add(4,null);add(1,null);add(2,null);add(2,null);add(3,null);add(3,null);add(3,null);change(3,1);if(cart[4]||cart[3]!==2)throw Error('Limite de estoque ignorado');change(3,-1);settings.phone='5500000000000';const p=getCartPricing();document.getElementById('customerPhone').value='5500000000000';document.getElementById('couponInput').value='TESTE';await applyStoreCoupon();return {subtotal:p.subtotal,discount:appliedCoupon?.discount_value,cartCount:Object.values(cart).reduce((a,b)=>a+b,0),products:products.length}}""")
+                    result=page.evaluate("""async()=>{add(4,null);add(1,null);add(2,null);add(2,null);add(3,null);add(3,null);add(3,null);change(3,1);if(cart[4]||cart[3]!==2)throw Error('Limite de estoque ignorado');change(3,-1);removeItem(3);if(cart[3]||JSON.parse(localStorage.getItem('gf_cart'))[3])throw Error('Remoção do produto não persistiu');add(3,null);if(!document.getElementById('footerLead').textContent.includes(settings.lead))throw Error('Prazo divergente no rodapé');settings.phone='5500000000000';const p=getCartPricing();document.getElementById('customerPhone').value='5500000000000';document.getElementById('couponInput').value='TESTE';await applyStoreCoupon();return {subtotal:p.subtotal,discount:appliedCoupon?.discount_value,cartCount:Object.values(cart).reduce((a,b)=>a+b,0),products:products.length}}""")
                     if result!={'subtotal':135,'discount':5,'cartCount':4,'products':4}:failures.append([name,width,'cart',result])
                     # Verify confirmation preview without submission or actual WhatsApp.
                     result=page.evaluate("""()=>{document.getElementById('customer').value='Cliente teste';document.getElementById('requestedDeliveryDate').value='2099-01-01';document.getElementById('deliveryMethod').value='Retirada na loja';document.getElementById('paymentMethod').value='Pix';checkout();return {open:document.getElementById('orderConfirmation').classList.contains('open'),text:document.getElementById('orderConfirmationPreview').textContent}}""")
