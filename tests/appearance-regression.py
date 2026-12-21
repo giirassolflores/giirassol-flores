@@ -1,12 +1,17 @@
 """Appearance tests using local pages and mocked database (no production writes)."""
 from pathlib import Path
-import runpy, os
+import runpy, os, io
+from PIL import Image
 from playwright.sync_api import sync_playwright
 f=runpy.run_path(str(Path(__file__).with_name('browser-regression.py')),run_name='appearance_fixtures')
 origin,server,handle=f['origin'],f['server'],f['handle']
 mock=f['mock'].replace("shortcuts:[],seasonal_campaigns:[]","hero_image:'https://example.test/banner.png',decor_hero_left_top:'https://example.test/top.gif',decor_hero_left_bottom:'https://example.test/bottom.gif',shortcuts:[{image:'images/1.jpeg'},{image:'images/2.jpeg'},{image:'images/3.jpeg'},{image:'images/4.jpeg'}],seasonal_campaigns:[],responsive_appearance:{notebook:{height:220,hero_image:'https://example.test/notebook.png'},mobile:{decor_hero_left_top:null}}").replace("upsert(){write=true;return q}","upsert(payload){window.qaCalls.push({table,payload});write=true;return q}")
+def image_bytes(size):
+    buf=io.BytesIO();Image.new('RGB',size,'#debeaa').save(buf,format='PNG');return buf.getvalue()
+banner=image_bytes((1080,720));strip=image_bytes((1080,135))
 def route(r):
     if '@supabase/supabase-js@' in r.request.url:r.fulfill(status=200,content_type='application/javascript',body=mock)
+    elif "example.test/" in r.request.url:r.fulfill(status=200,content_type="image/png",body=strip if ".gif" in r.request.url else banner)
     else:handle(r)
 with sync_playwright() as pw:
     options={'headless':True,'args':['--no-sandbox','--disable-dev-shm-usage']}
@@ -19,7 +24,7 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(origin+'/depois/index.html')
     page.wait_for_function("document.documentElement.dataset.gfDevice==='desktop'")
-    for w,h,d,cols,maxh,gif in [(1920,1080,'desktop',4,350,80),(1440,900,'desktop',4,350,80),(1280,720,'notebook',4,220,65),(1024,768,'notebook',4,220,65),(820,1180,'tablet',3,240,50),(701,960,'tablet',3,240,50),(700,390,'mobile',2,200,40),(390,844,'mobile',2,200,40),(320,568,'mobile',2,200,40)]:
+    for w,h,d,cols,maxh,gif in [(1920,1080,'desktop',4,400,150),(1440,900,'desktop',4,400,150),(1366,768,'notebook',4,220,135),(1280,720,'notebook',4,220,135),(1024,768,'notebook',4,220,135),(820,1180,'tablet',3,300,100),(701,960,'tablet',3,300,100),(700,390,'mobile',2,260,60),(390,844,'mobile',2,260,60),(320,568,'mobile',2,260,60)]:
         page.set_viewport_size({'width':w,'height':h})
         page.wait_for_function('d=>document.documentElement.dataset.gfDevice===d',arg=d)
         page.wait_for_timeout(100)
@@ -27,6 +32,11 @@ with sync_playwright() as pw:
         assert m['banner']<=maxh+1 and m['gif']<=gif+1 and m['cols']==cols and m['overflow']<=2,(w,m)
         assert m['top']==(d!='mobile') and ('notebook.png' in m['src'])==(d=='notebook'),(w,m)
         assert m['carousel']>=4 and m['promo'],(w,m)
+        page.wait_for_function("document.querySelector('.hero-background').naturalWidth>0")
+        g=page.evaluate('''()=>{const rect=s=>document.querySelector(s).getBoundingClientRect();const c=rect('#products'),t=rect('#tabs'),i=rect('.carousel-wrap'),banner=rect('.hero-background'),strip=rect('#decorHeroFrameBottom'),dock=rect('.mobile-bottom-nav'),wa=rect('.whatsapp-float'),cart=rect('.carttoggle');return {catalog:c.width,tabs:t.width,inspiration:i.width,banner:banner.width,strip:strip.width,waY:wa.y,cartY:cart.y,dockY:dock.y,dockBottom:dock.bottom,waBottom:wa.bottom,cartBottom:cart.bottom}}''')
+        assert g['catalog']>=min(w*.88,1680)-2 and abs(g['catalog']-g['tabs'])<3 and abs(g['catalog']-g['inspiration'])<3,(w,g)
+        assert abs(g['banner']-g['strip'])<=2,(w,g)
+        assert g['waY']>=g['dockY']-2 and g['cartY']>=g['dockY']-2 and g['waBottom']<=g['dockBottom']+2 and g['cartBottom']<=g['dockBottom']+2,(w,g)
         print(w,d,cols,'cards; banner/GIF:',round(m['banner']),round(m['gif']))
         assert not errors,errors
     page.set_viewport_size({'width':1280,'height':800})
@@ -38,7 +48,7 @@ with sync_playwright() as pw:
     page.locator('#gfLayout-height').fill('260')
     page.locator('#gfLayout-height').blur()
     page.locator('#gfDevice').select_option('mobile')
-    assert page.locator('#gfLayout-height').input_value()=='200'
+    assert page.locator('#gfLayout-height').input_value()=='260'
     page.locator('#gfLayout-columns').fill('1');page.locator('#gfLayout-columns').blur()
     page.locator('#gfDevice').select_option('notebook')
     assert page.locator('#gfLayout-height').input_value()=='260'

@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="./css/catalogo.css?v=responsive-appearance-1">
+<link rel="stylesheet" href="./css/catalogo.css?v=wide-layout-2">
 
 
 
@@ -178,9 +178,9 @@
 </button>
 
 <div class="cartbox">
-  <button class="carttoggle" onclick="toggleCart()" aria-controls="cart" aria-expanded="false">
+  <button class="carttoggle" aria-label="Abrir carrinho" onclick="toggleCart()" aria-controls="cart" aria-expanded="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h2l2.2 12.2a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 1.9-1.4L22 8H5"/><circle cx="9" cy="21" r="1.2"/><circle cx="18" cy="21" r="1.2"/></svg>
-    Carrinho (<span id="count">0</span>)
+    <span class="carttoggle-label">Carrinho</span><span class="carttoggle-count">(<span id="count">0</span>)</span>
   </button>
 </div>
 <nav class="mobile-bottom-nav" aria-label="Navegação principal">
@@ -281,7 +281,7 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
-<script src="./js/appearance-responsive.js?v=1"></script><script src="./js/catalogo.js?v=20261221-precos"></script>
+<script src="./js/appearance-responsive.js?v=2"></script><script src="./js/catalogo.js?v=20261221-precos"></script>
 
 
 </body>
