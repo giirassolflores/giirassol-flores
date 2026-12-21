@@ -15,9 +15,9 @@ As páginas HTML contêm a estrutura e os atributos dos elementos; os estilos pr
 
 ## Regras comerciais (20/12/2026)
 
-- Primeira flor R$ 50,00; demais flores R$ 25,00 cada.
+- Tabela progressiva aprovada em 21/12/2026, de 1 a 50 flores: R$ 50 a R$ 800; acima de 50 flores, orçamento personalizado sem registro automático de pedido.
 - Acréscimo R$ 10,00 por flor especial, em qualquer composição.
-- A tabela `bouquet_price_rules` no Supabase é a referência dos valores. O carrinho tem valores locais de contingência e o servidor rejeita divergências.
+- A coluna `quantity_prices` da tabela `bouquet_price_rules` no Supabase é a referência dos valores. O carrinho tem valores locais de contingência e o servidor rejeita divergências.
 - Produtos de preço individual usam o preço cadastrado (ou promoção ativa).
 - Uma solicitação recebida não reserva estoque. Alterar para Em produção, Pronto ou Entregue confirma e reserva as unidades limitadas. Cancelar ou retornar para Recebido devolve as unidades reservadas, caso o produto continue com controle de estoque. Produtos sem estoque definido continuam sob encomenda.
 - Cupons são validados pelo servidor; números pessoais não são retornados pela consulta pública.

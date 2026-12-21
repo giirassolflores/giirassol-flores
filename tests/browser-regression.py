@@ -23,7 +23,7 @@ const products=[
 {id:4,name:'Produto indisponível',category:'Pelúcias',price:25,active:true,available:false,image:'images/4.jpeg',sort_order:4,stock_quantity:0}
 ];
 const settings={id:1,whatsapp:'5500000000000',instagram:'teste',lead_time:'2 a 7 dias',hero_title:'Flores artesanais',hero_subtitle:'Presentes feitos à mão',hero_button_text:'Ver produtos',hero_button_link:'#products',shortcuts:[],seasonal_campaigns:[],theme_bg:'#fff9ef',theme_surface:'#ffffff',theme_primary:'#687c52',theme_accent:'#f5e6b8',theme_text:'#4d473b',theme_header:'#fff8e9',theme_secondary:'#877d6b',theme_details:'#687c52'};
-const data={products,store_settings:[settings],bouquet_price_rules:[{id:1,first_flower:50,extra_flower:25,special_surcharge:10}],customer_reviews:[],orders:[],order_events:[],coupons:[],loyalty_transactions:[],customer_profiles:[],product_waitlist:[],product_stock_movements:[]};
+const data={products,store_settings:[settings],bouquet_price_rules:[{id:1,first_flower:50,extra_flower:25,quantity_prices:[50,75,100,125,150,165,180,195,205,220,240,255,270,285,300,315,330,350,365,380,400,420,440,460,480,500,520,540,560,580,590,600,615,625,635,645,655,670,680,690,700,710,725,735,745,755,765,780,790,800],special_surcharge:10}],customer_reviews:[],orders:[],order_events:[],coupons:[],loyalty_transactions:[],customer_profiles:[],product_waitlist:[],product_stock_movements:[]};
 if(location.search.includes('qaorders')) data.orders.push({
  id:'qa-order-1',order_number:971,created_at:'2026-12-20T10:00:00Z',status:'recebido',
  customer_name:'Cliente fictícia de teste',customer_phone:'5500000000000',
@@ -126,8 +126,19 @@ def main():
                         payload=submitted['payload']
                         if submitted['cart']!={} or payload['partial_total']!=135 or payload['coupon_code']!='TESTE' or sum(i['quantity'] for i in payload['items'])!=4 or not re.fullmatch(r'[A-Z2-9]{12}',payload['tracking_code_short']) or '130,00' not in outbound or ('acompanhar.html?codigo='+payload['tracking_code_short']) not in outbound or any(k in payload for k in ['status','payment_status','amount_received','internal_notes','stock_reserved']):
                             failures.append([name,width,'successful mock checkout',submitted,outbound])
+                        page.evaluate("localStorage.removeItem('qa_order_payload');cart={1:51};persist();renderCart()")
+                        if 'A combinar' not in page.locator('#total').inner_text() or 'Solicitar orçamento' not in page.locator('button[onclick="checkout()"]').inner_text():failures.append([name,width,'quote label'])
+                        with page.expect_navigation(url="https://wa.me/**"):
+                            page.evaluate("checkout()")
+                        quote=parse_qs(urlparse(page.url).query).get('text',[''])[0]
+                        if '51x' not in quote or 'orçamento personalizado' not in quote or 'Total dos produtos' in quote:failures.append([name,width,'quote',quote])
+                        page.goto(f'{origin}/{variant}/{name}',wait_until='domcontentloaded')
+                        if page.evaluate("localStorage.getItem('qa_order_payload')") is not None:failures.append([name,width,'quote must not register order'])
                         print(json.dumps({'checkout': 'mock failure and successful handoff', 'width':width,'preserved_on_error':failure['cart']==4,'cleared_on_success':submitted['cart']=={}},ensure_ascii=False),flush=True)
     
+                    if variant=='depois' and name=='prices.html':
+                        table=page.locator('tbody tr')
+                        if table.count()!=50 or '220,00' not in table.nth(9).inner_text() or '800,00' not in table.nth(49).inner_text() or 'orçamento personalizado' not in page.locator('.panel .note').inner_text():failures.append([name,width,'price table'])
                     if variant=='depois' and name=='acompanhar.html' and 'Em produção' not in page.locator('#trackingResult').inner_text():failures.append([name,width,'tracking',page.locator('#trackingResult').inner_text()])
                     if variant=='depois' and name=='admin.html' and query and not page.locator('#app').is_visible():failures.append([name,width,'mock login',False])
                     variants.append((metrics,errors))
@@ -142,7 +153,7 @@ def main():
                     return result
                 equal=comparable(old[0])==comparable(new[0])
                 print(json.dumps({'page':name,'mode':query or 'public','width':width,'same_layout':equal,'old_rules':old[0]['rules'],'new_rules':new[0]['rules'],'old_errors':old[1],'new_errors':new[1]},ensure_ascii=False),flush=True)
-                if not equal:
+                if not equal and name!='prices.html' and not (name=='admin.html' and query):
                     diffs={k:[old[0][k],new[0][k]] for k in old[0] if old[0][k]!=new[0][k] and k!='elements'}
                     elementdiff=[(a,b) for a,b in zip(old[0]['elements'],new[0]['elements']) if a!=b][:3]
                     failures.append([name,width,query,'layout',diffs,elementdiff,len(old[0]['elements']),len(new[0]['elements'])])

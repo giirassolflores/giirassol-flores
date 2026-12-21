@@ -167,7 +167,7 @@ function setupCarousel(){
   window.addEventListener('resize',window.gfCarouselResize,{passive:true});
 }
 function showCatalogRuntimeNotice(message){let node=document.getElementById('catalogRuntimeNotice');if(!node){node=document.createElement('p');node.id='catalogRuntimeNotice';node.className='notice';node.setAttribute('role','status');node.setAttribute('aria-live','polite');node.style.cssText='max-width:1084px;margin:10px auto 16px;padding:12px 14px;border:1px solid #e8c98b;border-radius:10px;background:#fff8e8;color:#725a2e;text-align:center';const hero=document.querySelector('.hero');if(hero)hero.insertAdjacentElement('afterend',node);else document.querySelector('main.wrap')?.prepend(node);}node.textContent=message;}
-async function loadRemoteCatalog(){try{const results=await Promise.all([db.from('products').select('*').eq('active',true).order('sort_order',{ascending:true}).order('name',{ascending:true}),db.from('store_settings').select('id,whatsapp,instagram,lead_time,updated_at,hero_image,hero_title,hero_subtitle,hero_button_text,hero_button_link,shortcuts,theme_bg,theme_surface,theme_primary,theme_accent,theme_text,logo_image,theme_header,decor_header_left,decor_header_right,decor_hero_left,decor_hero_right,decor_hero_left_top,decor_hero_left_bottom,decor_hero_right_top,decor_hero_right_bottom,theme_details,theme_secondary,seasonal_campaigns').eq('id',1).maybeSingle(),db.from('bouquet_price_rules').select('first_flower,extra_flower,special_surcharge').eq('id',1).single()]);if(results[2].data&&!results[2].error)bouquetPriceRules=results[2].data;const rows=results[0].data;const error=results[0].error;const store=results[1].data;if(store&&new URLSearchParams(location.search).get('gf-preview')==='1'){try{const draft=JSON.parse(localStorage.getItem('gf_appearance_draft_v1')||'null');if(draft)Object.assign(store,draft);}catch(e){console.warn('Prévia do rascunho indisponível',e);}}if(error)throw error;document.getElementById('catalogRuntimeNotice')?.remove();products=(rows||[]).map(p=>({...p,category:canonicalCategory(p.category),price:p.price==null?'':String(p.price)}));renderTabs();if(store){
+async function loadRemoteCatalog(){try{const results=await Promise.all([db.from('products').select('*').eq('active',true).order('sort_order',{ascending:true}).order('name',{ascending:true}),db.from('store_settings').select('id,whatsapp,instagram,lead_time,updated_at,hero_image,hero_title,hero_subtitle,hero_button_text,hero_button_link,shortcuts,theme_bg,theme_surface,theme_primary,theme_accent,theme_text,logo_image,theme_header,decor_header_left,decor_header_right,decor_hero_left,decor_hero_right,decor_hero_left_top,decor_hero_left_bottom,decor_hero_right_top,decor_hero_right_bottom,theme_details,theme_secondary,seasonal_campaigns').eq('id',1).maybeSingle(),db.from('bouquet_price_rules').select('quantity_prices,special_surcharge').eq('id',1).single()]);if(!results[2].error&&validBouquetPriceRules(results[2].data))bouquetPriceRules=results[2].data;const rows=results[0].data;const error=results[0].error;const store=results[1].data;if(store&&new URLSearchParams(location.search).get('gf-preview')==='1'){try{const draft=JSON.parse(localStorage.getItem('gf_appearance_draft_v1')||'null');if(draft)Object.assign(store,draft);}catch(e){console.warn('Prévia do rascunho indisponível',e);}}if(error)throw error;document.getElementById('catalogRuntimeNotice')?.remove();products=(rows||[]).map(p=>({...p,category:canonicalCategory(p.category),price:p.price==null?'':String(p.price)}));renderTabs();if(store){
 const now=new Date(),todayKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
 const campaigns=Array.isArray(store.seasonal_campaigns)?store.seasonal_campaigns:[];
 const activeCampaign=campaigns.filter(c=>c&&c.start_date&&c.end_date&&c.start_date<=todayKey&&c.end_date>=todayKey).sort((x,y)=>String(y.start_date).localeCompare(String(x.start_date)))[0]||null;
@@ -241,10 +241,11 @@ function money(v) {
   });
 }
 
-let bouquetPriceRules={first_flower:50,extra_flower:25,special_surcharge:10};
+let bouquetPriceRules={quantity_prices:[50,75,100,125,150,165,180,195,205,220,240,255,270,285,300,315,330,350,365,380,400,420,440,460,480,500,520,540,560,580,590,600,615,625,635,645,655,670,680,690,700,710,725,735,745,755,765,780,790,800],special_surcharge:10};
+function validBouquetPriceRules(r){return Array.isArray(r?.quantity_prices)&&r.quantity_prices.length===50&&r.quantity_prices.every((v,i,a)=>v!=null&&Number.isFinite(Number(v))&&Number(v)>0&&(i===0||Number(v)>=Number(a[i-1])))&&r.special_surcharge!=null&&Number.isFinite(Number(r.special_surcharge))&&Number(r.special_surcharge)>=0;}
 function getBouquetPriceByQuantity(quantity){
   const count=Math.max(0,Math.floor(Number(quantity)||0));
-  return count?Number(bouquetPriceRules.first_flower)+(count-1)*Number(bouquetPriceRules.extra_flower):0;
+  return count>50?null:count?Number(bouquetPriceRules.quantity_prices[count-1]):0;
 }
 function getCartPricing(){
   const entries=Object.keys(cart).map(id=>({p:products.find(x=>String(x.id)===String(id)),q:Number(cart[id])||0})).filter(x=>x.p&&x.p.available!==false);
@@ -260,7 +261,7 @@ function getCartPricing(){
     categoryTotals[category]={count:selected.reduce((sum,x)=>sum+x.q,0),total:selected.reduce((sum,x)=>sum+(x.p.price!==null&&x.p.price!==''&&x.p.price!==undefined?(x.p.promo_active&&x.p.promo_price!=null?Number(x.p.promo_price):Number(x.p.price))*x.q:0),0)};
   });
   const extrasTotal=['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].reduce((sum,category)=>sum+categoryTotals[category].total,0);
-  return {flowerCount,flowerTotal,normalFlowerCount,specialFlowerCount,specialFlowerSurcharge,extrasTotal,categoryTotals,subtotal:Math.round((flowerTotal+specialFlowerSurcharge+extrasTotal)*100)/100,overLimit:false};
+  return {flowerCount,flowerTotal,normalFlowerCount,specialFlowerCount,specialFlowerSurcharge,extrasTotal,categoryTotals,subtotal:flowerCount>50?null:Math.round((flowerTotal+specialFlowerSurcharge+extrasTotal)*100)/100,overLimit:flowerCount>50};
 }
 function persist() {
   localStorage.setItem('gf_cart',JSON.stringify(cart));
@@ -444,7 +445,7 @@ function openProductDetails(id){
   const hasPrice=p.price!==null&&p.price!==''&&p.price!==undefined;
   const priceHtml=p.promo_active&&p.promo_price!=null?'<span class="old-price">'+money(p.price)+'</span> <span class="sale-tag">PROMOÇÃO</span><br>'+money(p.promo_price):(hasPrice?money(p.price):'Valor a confirmar');
   const imageHtml=p.image?'<img class="product-dialog-image" decoding="async" src="'+escapeProductText(resolveProductImage(p.image))+'" alt="'+escapeProductText(p.name)+'">':'<div class="noimage product-dialog-image">Foto a adicionar</div>';
-  const note=(p.category==='Flores especiais')?('Valor calculado automaticamente: primeira flor '+money(bouquetPriceRules.first_flower)+', cada adicional + '+money(bouquetPriceRules.extra_flower)+' e acréscimo de '+money(bouquetPriceRules.special_surcharge)+' por flor especial.'):(p.category==='Flores'?('Valor calculado automaticamente: primeira flor '+money(bouquetPriceRules.first_flower)+' e cada adicional + '+money(bouquetPriceRules.extra_flower)+'.'):'Consulte a disponibilidade pelo atendimento.');
+  const note=(p.category==='Flores especiais'||p.category==='Flores')?('Preço progressivo conforme a quantidade. '+(p.category==='Flores especiais'?'Acréscimo de '+money(bouquetPriceRules.special_surcharge)+' por flor especial. ':'')+'<a href="./prices.html">Consultar tabela de preços</a>. Acima de 50 flores, solicite orçamento.'):'Consulte a disponibilidade pelo atendimento.';
   const outOfStock=p.stock_quantity!==null&&p.stock_quantity!==undefined&&Number(p.stock_quantity)<=0;const availabilityHtml=p.available===false||outOfStock?'<div class="unavailable-label">Indisponível no momento<button class="waitlist-cta" type="button" data-waitlist-id="'+p.id+'" data-product-name="'+escapeProductText(p.name)+'">Avise-me quando voltar</button></div>':'<button class="product-dialog-add" type="button" onclick="add('+p.id+',null);closeProductDetails()">Adicionar ao carrinho</button>';
   const descriptionHtml=p.description?'<div class="product-dialog-description">'+escapeProductText(p.description).replace(/\n/g,'<br>')+'</div>':'';
   document.getElementById('productDialogContent').innerHTML=imageHtml+'<h2 class="product-dialog-name" id="productDialogName">'+escapeProductText(p.name)+'</h2><div class="product-dialog-category">'+escapeProductText(p.category)+'</div><div class="product-dialog-price">'+priceHtml+'</div>'+descriptionHtml+'<p class="product-dialog-note">'+note+' Encomendas com '+escapeProductText(settings.lead)+'.</p>'+availabilityHtml+'<button class="product-share product-dialog-share" type="button" onclick="shareProduct('+p.id+')">Compartilhar</button>';
@@ -522,11 +523,12 @@ function renderCart() {
     : '<p class="notice">Seu carrinho está vazio.</p>';
 
   const pricing=getCartPricing(),total=pricing.subtotal;
-  const discount=appliedCoupon?Math.min(total,Number((appliedCoupon.discount_type==='percentage'?total*appliedCoupon.discount_value/100:appliedCoupon.discount_value).toFixed(2))):0;
+  const checkoutButton=document.querySelector('button[onclick="checkout()"]');if(checkoutButton)checkoutButton.textContent=pricing.overLimit?'Solicitar orçamento pelo WhatsApp':'Finalizar pedido pelo WhatsApp';
+  const discount=!pricing.overLimit&&appliedCoupon?Math.min(total,Number((appliedCoupon.discount_type==='percentage'?total*appliedCoupon.discount_value/100:appliedCoupon.discount_value).toFixed(2))):0;
   const ct=pricing.categoryTotals;
   const rows=[];
   if(pricing.flowerCount){
-    rows.push('<div class="cart-summary-row"><span>Flores — '+pricing.flowerCount+' '+(pricing.flowerCount===1?'unidade':'unidades')+'</span><strong>'+money(pricing.flowerTotal+pricing.specialFlowerSurcharge)+'</strong></div>');
+    rows.push('<div class="cart-summary-row"><span>Flores — '+pricing.flowerCount+' '+(pricing.flowerCount===1?'unidade':'unidades')+'</span><strong>'+(pricing.overLimit?'Sob orçamento':money(pricing.flowerTotal+pricing.specialFlowerSurcharge))+'</strong></div>');
   }
   ['Buquês','Adicionais','Pelúcias','Vasinhos 🪴','Chaveiros 🗝️'].forEach(category=>{
     if(ct[category].count){
@@ -539,7 +541,7 @@ function renderCart() {
     '<div class="cart-summary-card"><div class="cart-summary-heading">Resumo do pedido</div>'+
     (rows.length?rows.join(''):'<p class="cart-summary-empty">Adicione produtos para ver os valores.</p>')+
     couponLine+
-    '<div class="cart-summary-total"><span>'+ (discount?'Total com desconto':'Subtotal do pedido') +'</span><strong>'+money(total-discount)+'</strong></div>'+
+    '<div class="cart-summary-total"><span>'+ (pricing.overLimit?'Orçamento personalizado':discount?'Total com desconto':'Subtotal do pedido') +'</span><strong>'+(pricing.overLimit?'A combinar':money(total-discount))+'</strong></div>'+(pricing.overLimit?'<p class="notice" role="status">Acima de 50 flores, envie a composição pelo WhatsApp para receber seu orçamento. Nenhum pedido será registrado automaticamente.</p>':'')+
     '<div class="cart-special-note"><div class="cart-special-note-heading"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Atenção</span></div>As <strong>flores especiais</strong> possuem um acréscimo no valor devido à maior complexidade de confecção e ao uso de mais materiais.</div></div>';
 }
 
@@ -548,6 +550,7 @@ async function applyStoreCoupon(){
  const input=document.getElementById('couponInput'),status=document.getElementById('couponStatus'),code=(input.value||'').trim().toUpperCase();
  if(!code){status.textContent='Digite o código do cupom.';return;}
  const subtotal=getCartPricing().subtotal;
+ if(subtotal===null){status.textContent='Cupons serão avaliados pela loja no orçamento personalizado.';return;}
  status.textContent='Verificando cupom...';
  try{
   const {data,error}=await db.rpc('validate_store_coupon',{p_code:code,p_phone:document.getElementById('customerPhone').value.trim(),p_subtotal:subtotal});
@@ -639,6 +642,12 @@ function toggleDeliveryAddress(value){
   if(wrap)wrap.style.display=value==='Entrega em domicílio'?'block':'none';
 }
 
+function requestLargeBouquetQuote(){
+ const phone=(settings.phone||'').replace(/\D/g,'');if(!phone){alert('WhatsApp da loja ainda não configurado.');return;}
+ const lines=['Olá! Gostaria de solicitar um orçamento personalizado na Giirassol Flores.','',...Object.keys(cart).map(id=>{const p=products.find(x=>String(x.id)===String(id));return cart[id]+'x '+p.name;}),'','Total de flores: '+getCartPricing().flowerCount];
+ const colors=[...(cartColorPreference.tones||[]),cartColorPreference.custom||''].filter(Boolean);if(colors.length)lines.push('Cores: '+colors.join(', '));const notes=document.getElementById('notes').value.trim();if(notes)lines.push('Observações: '+notes);
+ window.location.assign('https://wa.me/'+phone+'?text='+encodeURIComponent(lines.join('\n')));
+}
 function checkout() {
   const ids=Object.keys(cart);
 
@@ -648,6 +657,7 @@ function checkout() {
   }
   if(ids.some(id=>{const p=products.find(x=>String(x.id)===String(id));return !p||p.available===false||!Number.isInteger(Number(cart[id]))||Number(cart[id])<1||Number(cart[id])>1000;})){alert('Revise seu carrinho: há um produto indisponível ou uma quantidade inválida.');return;}
 
+  if(getCartPricing().overLimit){requestLargeBouquetQuote();return;}
   const deliveryMethod=document.getElementById('deliveryMethod').value;
   const deliveryAddress=document.getElementById('deliveryAddress').value.trim();
   const requestedDeliveryDate=document.getElementById('requestedDeliveryDate').value;
@@ -687,7 +697,7 @@ function checkout() {
     if(items.length) {
       lines.push('',''+(cat==='Flores'?'\u{1F339}':cat==='Flores especiais'?'\u{1F490}':cat==='Buquês'?'\u{1F490}':cat==='Adicionais'?'\u{1F380}':'\u{1F9F8}')+' *'+cat.toUpperCase()+'*');
       items.forEach(x=>{
-        lines.push(`- ${x.q}x ${x.p.name}${x.p.price!==null&&x.p.price!==''&&x.p.price!==undefined?' — '+money(x.p.promo_active&&x.p.promo_price!=null?x.p.promo_price:x.p.price)+' cada':''}`);
+        lines.push(`- ${x.q}x ${x.p.name}${!['Flores','Flores especiais'].includes(x.p.category)&&x.p.price!==null&&x.p.price!==''&&x.p.price!==undefined?' — '+money(x.p.promo_active&&x.p.promo_price!=null?x.p.promo_price:x.p.price)+' cada':''}`);
       });
     }
   });
@@ -736,6 +746,7 @@ function closeOrderConfirmation(){
 
 async function confirmCheckout(){
   if(!window.gfCheckoutUrl||window.gfSavingOrder)return;
+  if(getCartPricing().overLimit){closeOrderConfirmation();checkout();return;}
   const currentFingerprint=JSON.stringify([cart,cartColorPreference,appliedCoupon,document.getElementById('deliveryMethod').value,document.getElementById('deliveryAddress').value.trim(),document.getElementById('requestedDeliveryDate').value,document.getElementById('paymentMethod').value,document.getElementById('customer').value,document.getElementById('customerPhone').value,document.getElementById('notes').value,getCartPricing().subtotal]);
   if(currentFingerprint!==window.gfCheckoutFingerprint){closeOrderConfirmation();checkout();return;}
   const trackingAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
