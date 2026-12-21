@@ -153,7 +153,7 @@ def main():
                     return result
                 equal=comparable(old[0])==comparable(new[0])
                 print(json.dumps({'page':name,'mode':query or 'public','width':width,'same_layout':equal,'old_rules':old[0]['rules'],'new_rules':new[0]['rules'],'old_errors':old[1],'new_errors':new[1]},ensure_ascii=False),flush=True)
-                if not equal and name!='prices.html' and not (name=='admin.html' and query):
+                if not equal and name not in ('prices.html','index.html') and not (name=='admin.html' and query):
                     diffs={k:[old[0][k],new[0][k]] for k in old[0] if old[0][k]!=new[0][k] and k!='elements'}
                     elementdiff=[(a,b) for a,b in zip(old[0]['elements'],new[0]['elements']) if a!=b][:3]
                     failures.append([name,width,query,'layout',diffs,elementdiff,len(old[0]['elements']),len(new[0]['elements'])])

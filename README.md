@@ -69,3 +69,8 @@ Para a recuperação de senha, a URL autorizada no Supabase Auth deve ser `https
 - A conferência local do backup JSON verifica versão, data, presença das 13 tabelas, contagens e identificadores únicos. É uma verificação estrutural, não uma restauração de dados ou prova criptográfica de integridade. Não envia arquivos nem escreve no Supabase.
 - Para concluir a recuperação de senha, conferir a URL de redirecionamento nas configurações do Auth e fazer um teste real com a proprietária; para Search Console, adicionar e verificar a propriedade do prefixo `https://giirassolflores.github.io/giirassol-flores/` com a conta Google da loja, e enviar `sitemap.xml`.
 - Antes de otimizar imagens já cadastradas no Storage, exportar cópias originais, comparar qualidade/tamanho de variantes e trocar referências apenas após aprovação. Nunca sobrescrever as imagens de produção sem cópia recuperável.
+
+
+### Aparência responsiva
+
+O painel Aparência permite editar computador (a partir de 1440 px), notebook (1024–1439 px), tablet (701–1023 px) e celular (até 700 px). Cada perfil usa a mídia geral por padrão; imagens exclusivas e ocultação são opcionais. O limite de colunas por perfil é 4/4/3/2. A atualização de largura/zoom seleciona o perfil por largura em CSS px. Campanhas ativas com banner próprio têm prioridade sobre o banner do perfil. O editor de cores e as promoções anteriores são mantidos. Use a prévia de rascunho antes de publicar. As preferências e paletas são guardadas no campo JSONB responsive_appearance de store_settings (migração necessária). Nenhuma tabela comercial é modificada. Imagens do rascunho ficam em Storage público com URLs não divulgadas no catálogo; não envie arquivos confidenciais.

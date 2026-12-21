@@ -359,3 +359,14 @@ h1,.dashboard-stat strong,.dashboard-subcard h3,.admin-nav-title{color:var(--gre
 .backup-verify h3{margin:0 0 7px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--green,#596142);outline-offset:2px}
 @media(max-width:380px){.agenda-summary>div{padding:7px 5px}.agenda-summary>div>span{font-size:11px}.agenda-appointment{align-items:flex-start;flex-wrap:wrap}.agenda-appointment-time{text-align:left}}
+
+/* Responsive appearance editor: existing store colors remain in use. */
+#gfResponsivePanel .gf-responsive-fields,#gfDeviceAssets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px;margin:14px 0}
+#gfResponsivePanel .gf-device-asset{min-width:0;padding:12px;border:1px solid #ddd4c4;border-radius:12px}
+#gfResponsivePanel .gf-device-asset input{margin-top:8px;max-width:100%}
+#gfResponsivePanel .gf-device-asset img{width:100%;max-height:100px;object-fit:contain;margin:8px 0 0}
+#gfResponsivePanel [hidden]{display:none!important}
+#gfResponsivePanel .gf-responsive-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#gfResponsivePanel .gf-responsive-actions .field{flex:1;min-width:min(100%,180px)}
+#gfDeviceViewport{overflow:auto;max-width:100%;border:1px solid #ddd4c4;border-radius:12px;margin:12px 0;background:#fff}
+#gfDeviceViewport iframe{display:block;max-width:none;border:0}
