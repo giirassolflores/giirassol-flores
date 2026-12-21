@@ -137,8 +137,8 @@ def main():
                 def comparable(m):
                     result={k:v for k,v in m.items() if k!='rules'}
                     if name=='index.html':
-                        # Main hero heading is now semantic H1; its visual metrics must stay unchanged.
-                        result['elements']=[['H2']+e[1:] if e[0]=='H1' and ('Flores que encantam' in e[3] or 'Flores artesanais' in e[3]) else e for e in m['elements']]
+                        # Main catalog heading is now semantic H1; its visual metrics must stay unchanged.
+                        result['elements']=[['H2']+e[1:] if e[0]=='H1' and e[3]=='Todos os produtos' else e for e in m['elements']]
                     return result
                 equal=comparable(old[0])==comparable(new[0])
                 print(json.dumps({'page':name,'mode':query or 'public','width':width,'same_layout':equal,'old_rules':old[0]['rules'],'new_rules':new[0]['rules'],'old_errors':old[1],'new_errors':new[1]},ensure_ascii=False),flush=True)
