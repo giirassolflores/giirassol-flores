@@ -1541,3 +1541,121 @@ html body .hero-frame-image:not([src]),html body .inspiration-bottom-decor:not([
 html body header.brand-header img.header-decor[src]{max-height:var(--gf-gif)!important;max-width:24%!important;margin:auto 0!important}
 #catalogArea .catalog-results .grid{grid-template-columns:repeat(var(--gf-columns),minmax(0,1fr))!important;gap:var(--gf-gap)!important}
 #catalogArea .catalog-results .grid>.product{min-width:0}
+
+/* Unified content width. The banner has its own limit; the shop does not. */
+:root{
+  --gf-content-width: min(calc(100% - 2 * clamp(18px, 3vw, 56px)), 1680px);
+  --gf-width:1600px;--gf-height:400px;--gf-gif:150px;--gf-gap:22px;
+}
+@media(max-width:1439px){:root{--gf-width:1400px;--gf-height:350px;--gf-gif:135px;--gf-gap:20px}}
+@media(max-width:1023px){:root{--gf-width:1000px;--gf-height:300px;--gf-gif:100px;--gf-gap:14px}}
+@media(max-width:700px){:root{--gf-content-width:calc(100% - 24px);--gf-width:480px;--gf-height:260px;--gf-gif:60px;--gf-gap:12px}}
+#catalogArea .catalog-layout,#catalogArea .catalog-heading,nav.tabs,
+section.inspiration-band .carousel-wrap,.promotions-section,.featured-section,
+.favorites-tools,.store-info,.reviews-section,.mobile-search{
+  box-sizing:border-box!important;width:var(--gf-content-width)!important;max-width:none!important;
+  margin-inline:auto!important;
+}
+#catalogArea .catalog-layout,#catalogArea .catalog-heading,nav.tabs,
+section.inspiration-band .carousel-wrap,.promotions-section,.featured-section{
+  padding-inline:0!important;
+}
+@media(min-width:1024px){
+  #catalogArea nav.tabs{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(122px,1fr))!important;gap:12px!important}
+  #catalogArea nav.tabs .tab{min-width:0!important;min-height:74px!important;padding:10px 8px!important;white-space:normal!important}
+  #shortcuts>.shortcut{flex:0 0 calc((100% - 3 * 14px)/4)!important;max-width:none!important}
+}
+@media(min-width:701px) and (max-width:1023px){
+  #catalogArea nav.tabs{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))!important;gap:10px!important}
+  #shortcuts>.shortcut{flex:0 0 calc((100% - 2 * 14px)/3)!important;max-width:none!important}
+}
+@media(max-width:700px){
+  section.inspiration-band #shortcuts{gap:10px!important}
+  #shortcuts>.shortcut{flex:0 0 calc((100% - 10px)/2)!important;max-width:none!important}
+  section.inspiration-band .inspiration-title{font-size:clamp(23px,6vw,29px)!important;margin:0 12px 14px!important}
+  #catalogArea nav.tabs{padding:4px 0 10px!important}
+}
+.carousel-wrap .carousel-arrow.prev{left:8px!important}
+.carousel-wrap .carousel-arrow.next{right:8px!important}
+.carousel-wrap .carousel-pause{right:8px!important}
+@media(min-width:701px){
+  #catalogArea .detail-image-trigger{aspect-ratio: 5/4!important;max-height:300px}
+  #catalogArea .product .pbody{padding:clamp(12px,1.2vw,18px)}
+}
+#catalogArea .product{display:flex!important;flex-direction:column!important}
+#catalogArea .product .pbody{flex:1 1 auto!important;min-height:0!important}
+#catalogArea .product .price{margin-top:auto!important;padding-top:5px}
+#catalogArea .product .add{margin-top:5px!important}
+#catalogArea .product .pname-button{min-height:0!important}
+
+/* Existing artwork remains uncropped by default. The holiday border follows
+   the actual banner width, including portrait/square images. */
+html body section.hero{
+  width:100%!important;max-width:none!important;margin:0 auto!important;
+  padding:clamp(12px,2vw,24px) clamp(12px,3vw,48px)!important;
+  background:var(--header-bg,#fff8e9)!important;
+}
+html body .hero .hero-inner{
+  width:100%!important;max-width:var(--gf-width)!important;
+  margin:0 var(--gf-marginEnd) 0 var(--gf-marginStart)!important;
+}
+html body .hero .hero-inner>img.hero-background{
+  width:auto!important;max-width:100%!important;height:auto!important;
+  margin:0 var(--gf-marginEnd) 0 var(--gf-marginStart)!important;
+}
+html[data-gf-fit="cover"] body .hero .hero-inner>img.hero-background{
+  width:100%!important;object-fit:cover!important;
+}
+html body .hero .hero-frame-image[src]{
+  width:min(100%,var(--gf-banner-visible-width,var(--gf-width)))!important;
+  max-width:100%!important;margin:0 var(--gf-marginEnd) 0 var(--gf-marginStart)!important;
+}
+html body section.inspiration-band .inspiration-bottom-decor[src],
+html body .store-info-top-decor[src]{
+  width:auto!important;max-width:var(--gf-content-width)!important;
+  margin:14px auto 0!important;
+}
+html body .store-info-seam{margin:0 auto 12px!important}
+html body .store-info-seam:not(:has(img[src])){display:none!important}
+html body section.inspiration-band:has(.inspiration-bottom-decor:not([src])){padding-bottom:20px!important}
+
+/* Keep the two quick actions in the bottom dock, not over product photos.
+   The original navigation, cart behavior and WhatsApp action remain intact. */
+body .mobile-bottom-nav{
+  padding-inline:max(180px,calc((100% - 1000px)/2))!important;
+}
+body .whatsapp-float,body .cartbox{
+  bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:42!important;
+}
+body .cartbox{right:clamp(12px,3vw,48px)!important}
+body .whatsapp-float{left:clamp(12px,3vw,48px)!important}
+@media(max-width:700px){
+  body .mobile-bottom-nav{padding-inline:62px 76px!important}
+  body .mobile-bottom-nav button{min-width:0!important;font-size:11px!important}
+  body .mobile-bottom-nav svg{width:21px!important;height:21px!important}
+  body .whatsapp-float{left:8px!important;bottom:calc(11px + env(safe-area-inset-bottom))!important}
+  body .cartbox{right:8px!important;bottom:calc(11px + env(safe-area-inset-bottom))!important}
+  body .carttoggle{min-width:52px!important;min-height:44px!important;padding:8px!important;gap:3px!important}
+  body .carttoggle svg{width:20px!important;height:20px!important}
+  body .carttoggle-label{display:none}
+  body .carttoggle-count{font-size:12px;white-space:nowrap}
+  header.brand-header img.header-decor.decor-left[src]{left:calc(50% - 91px)!important;max-width:clamp(20px,7vw,36px)!important}
+  header.brand-header img.header-decor.decor-right[src]{right:calc(50% - 63px)!important;max-width:clamp(16px,5vw,25px)!important}
+  header.brand-header img.header-decor[src]{max-height:44px!important}
+}
+@media(min-width:701px) and (max-width:900px){
+  body .mobile-bottom-nav{padding-inline:150px!important}
+  body .whatsapp-float{padding:10px 12px!important;font-size:12px!important}
+  body .carttoggle{padding:10px 12px!important;font-size:12px!important}
+}
+@media(max-width:350px){
+  body .mobile-bottom-nav{padding-inline:54px 63px!important}
+  body .carttoggle{padding:6px!important}
+}
+/* Do not put quick actions over an open menu or overlay. */
+body:has(.mobile-drawer.open) .whatsapp-float,
+body:has(.mobile-drawer.open) .cartbox{z-index:19!important}
+@media(min-width:701px){
+  header.brand-header img.header-decor.decor-left[src]{left:clamp(82px,12vw,190px)!important;max-width:12%!important}
+  header.brand-header img.header-decor.decor-right[src]{right:clamp(132px,16vw,230px)!important;max-width:12%!important}
+}
