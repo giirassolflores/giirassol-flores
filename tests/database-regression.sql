@@ -33,6 +33,7 @@ CREATE POLICY "Public can view active coupons" ON public.coupons FOR SELECT TO a
 -- Apply the actual checked-in production migrations, not a rewritten trigger.
 \ir ../supabase/migrations/20261220134957_canonical_bouquet_pricing_confirmed_stock_and_coupon_validation.sql
 \ir ../supabase/migrations/20261220135321_remove_public_coupon_table_access.sql
+\ir ../supabase/pricing-progressive.sql
 
 CREATE FUNCTION pg_temp.check_case(ok boolean, description text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN IF ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'FAIL: %',description; END IF; RAISE NOTICE 'PASS: %',description; END;
@@ -106,5 +107,17 @@ DO $$BEGIN
  RAISE NOTICE 'PASS: coupon RPC, phone matching and privacy as anon';
 END$$;
 RESET ROLE;
+-- Test all quantities against the independently approved tariff, without production data.
+DO $DECLARE n int; expected numeric[]:=ARRAY[50,75,100,125,150,165,180,195,205,220,240,255,270,285,300,315,330,350,365,380,400,420,440,460,480,500,520,540,560,580,590,600,615,625,635,645,655,670,680,690,700,710,725,735,745,755,765,780,790,800]; BEGIN
+ FOR n IN 1..50 LOOP
+ INSERT INTO public.orders VALUES(gen_random_uuid(),'recebido',jsonb_build_array(jsonb_build_object('product_id',4,'quantity',n)),expected[n]);
+ END LOOP;
+ BEGIN INSERT INTO public.orders VALUES(gen_random_uuid(),'recebido','[{"product_id":4,"quantity":51}]',820);
+ RAISE EXCEPTION 'FAIL: oversized order accepted';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Acima de 50 flores%' THEN RAISE; END IF; END;
+ BEGIN INSERT INTO public.orders VALUES(gen_random_uuid(),'recebido','[{"product_id":4,"quantity":10}]',275);
+ RAISE EXCEPTION 'FAIL: old price accepted';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Os preços foram atualizados%' THEN RAISE; END IF; END;
+ RAISE NOTICE 'PASS: 50 approved prices and quote boundary'; END$;
 ROLLBACK;
 \echo ALL DATABASE REGRESSION CHECKS PASSED
