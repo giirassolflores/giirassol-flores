@@ -4,13 +4,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://plwtpqjdloziqgshyisn.supabase.co" crossorigin>
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#fff8e9">
 <title>Giirassol Flores | Catálogo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="./css/catalogo.css?v=carousel-a11y-1">
+<link rel="stylesheet" href="./css/catalogo.css?v=20261221-refino">
 
 
 
@@ -61,6 +63,7 @@
 <meta property="og:title" content="Giirassol Flores | Catálogo">
 <meta property="og:description" content="Conheça as flores e presentes artesanais da Giirassol Flores, feitos à mão em Olho d’Água, Boa Hora – PI. Monte sua encomenda pelo catálogo e fale pelo WhatsApp.">
 <meta property="og:url" content="https://giirassolflores.github.io/giirassol-flores/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Giirassol Flores","url":"https://giirassolflores.github.io/giirassol-flores/"}</script>
 </head>
 
 <body>
@@ -68,7 +71,7 @@
 
 <header class="brand-header">
   <img class="header-decor decor-left" id="decorHeaderLeft" alt="" aria-hidden="true">
-  <button class="mobile-head-action menu-open" type="button" onclick="toggleMobileMenu(true)" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <button class="mobile-head-action menu-open" aria-controls="mobileDrawer" aria-expanded="false" type="button" onclick="toggleMobileMenu(true)" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <img id="storeLogo" class="store-logo" src="" alt="Logo Giirassol Flores" style="display:none">
   <div class="mobile-head-actions">
     <button class="mobile-head-action" type="button" onclick="toggleSearch()" aria-label="Pesquisar"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
@@ -80,7 +83,7 @@
 
 <div class="mobile-search" id="mobileSearch"><input id="mobileSearchInput" aria-label="Buscar produtos" type="search" class="field" placeholder="Buscar produtos..." oninput="searchProducts(this.value)"></div>
 <div class="mobile-menu-shade" id="mobileMenuShade" onclick="toggleMobileMenu(false)"></div>
-<aside class="mobile-drawer" id="mobileDrawer" aria-label="Menu da loja">
+<aside class="mobile-drawer" id="mobileDrawer" aria-hidden="true" aria-label="Menu da loja">
   <div class="drawer-head"><b>Menu</b><button type="button" onclick="toggleMobileMenu(false)" aria-label="Fechar menu">✕</button></div>
   <button type="button" onclick="setCategory('Todos');toggleMobileMenu(false)">Todos os produtos</button>
   <button type="button" data-drawer-category="Flores" onclick="setCategory('Flores');toggleMobileMenu(false)">Flores</button>
@@ -96,7 +99,7 @@
 
 <div class="top"><div><b>Nosso catálogo</b><div class="small">Escolha seus produtos e monte seu pedido.</div></div></div>
 
-<section class="hero"><div class="hero-inner" id="heroInner"><img class="hero-decor hero-decor-lt" id="decorHeroLeftTop" alt="" aria-hidden="true"><img class="hero-decor hero-decor-lb" id="decorHeroLeftBottom" alt="" aria-hidden="true"><img class="hero-decor hero-decor-rt" id="decorHeroRightTop" alt="" aria-hidden="true"><img class="hero-decor hero-decor-rb" id="decorHeroRightBottom" alt="" aria-hidden="true"><div class="hero-copy"><h2>Flores que encantam</h2><p>Buquês e presentes para tornar cada momento especial.</p><a class="btn" href="#products">Comprar agora</a></div></div></section>
+<section class="hero"><div class="hero-inner" id="heroInner"><img class="hero-decor hero-decor-lt" id="decorHeroLeftTop" alt="" aria-hidden="true"><img class="hero-decor hero-decor-lb" id="decorHeroLeftBottom" alt="" aria-hidden="true"><img class="hero-decor hero-decor-rt" id="decorHeroRightTop" alt="" aria-hidden="true"><img class="hero-decor hero-decor-rb" id="decorHeroRightBottom" alt="" aria-hidden="true"><div class="hero-copy"><h1>Flores que encantam</h1><p>Buquês e presentes para tornar cada momento especial.</p><a class="btn" href="#products">Comprar agora</a></div></div></section>
 <section class="inspiration-band" aria-label="Carrossel de inspirações">
   <h2 class="inspiration-title">Carrossel de inspirações</h2>
   <section class="carousel-wrap"><div class="shortcuts" id="shortcuts"></div><button class="carousel-arrow prev" id="carouselPrev" aria-label="Fotos anteriores">‹</button><button class="carousel-arrow next" id="carouselNext" aria-label="Próximas fotos">›</button><button class="carousel-pause" id="carouselPause" type="button" aria-label="Pausar carrossel" hidden>Pausar</button></section>
@@ -278,7 +281,7 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
-<script src="./js/catalogo.js?v=20261220-revisao3"></script>
+<script src="./js/catalogo.js?v=20261221-refino"></script>
 
 
 </body>
