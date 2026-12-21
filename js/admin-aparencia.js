@@ -34,6 +34,41 @@ const makePanel=()=>{
  $("gfDiscardDraft").onclick=async()=>{if(!confirm("Descartar todas as alterações ainda não publicadas?"))return;localStorage.removeItem(KEY);draft={...base};window.gfDraftCampaigns=[...(base.seasonal_campaigns||[])];location.reload();};
  $("gfPublishDraft").onclick=publish;
 };
+function makeResponsivePanel(){
+ const A=window.GFAppearance;if(!A)return;
+ draft.responsive_appearance=A.normalize(draft.responsive_appearance);
+ const card=document.createElement("div");card.className="card appearance-card";card.id="gfResponsivePanel";
+ card.innerHTML=`<h2>Personalização por tamanho de tela</h2><p class="muted">A imagem geral é mantida quando não houver uma versão específica. As configurações se adaptam também ao zoom do navegador.</p>
+ <label for="gfDevice">Editar aparência de</label><select class="field" id="gfDevice"><option value="desktop">Computador (1440 px ou mais)</option><option value="notebook" selected>Notebook (1024–1439 px)</option><option value="tablet">Tablet (701–1023 px)</option><option value="mobile">Celular (até 700 px)</option></select>
+ <div class="gf-responsive-fields"></div><h3>Imagens exclusivas (opcional)</h3><div id="gfDeviceAssets"></div>
+ <div class="gf-responsive-actions"><button type="button" class="btn light" id="gfResetDevice">Restaurar padrão deste tamanho</button><button type="button" class="btn light" id="gfPreviewDevice">Pré-visualizar esta tela</button></div>
+ <div id="gfDeviceViewport" hidden></div>
+ <h3>Minhas paletas de cores</h3><p class="muted">Salve as cores atuais com um nome e reutilize em outra ocasião. O tema original e as campanhas continuam disponíveis.</p>
+ <label for="gfPaletteName">Nome da paleta</label><input class="field" id="gfPaletteName" maxlength="60" placeholder="Ex.: Dia das Mães">
+ <div class="gf-responsive-actions"><button class="btn light" type="button" id="gfSavePalette">Salvar cores no rascunho</button><select id="gfPaletteList" class="field" aria-label="Paletas salvas"></select><button class="btn light" id="gfUsePalette" type="button">Aplicar cores</button><button class="btn light" id="gfDeletePalette" type="button">Remover paleta</button></div>`;
+ $("gfAppearanceDraftPanel").insertAdjacentElement("beforebegin",card);
+ const fields=card.querySelector(".gf-responsive-fields"), labels={width:"Largura máxima do banner (px)",height:"Altura máxima do banner (px)",gif:"Altura máxima dos GIFs (px)",columns:"Cards por linha (máximo)",gap:"Espaçamento dos cards (px)"};
+ for(const [key,label] of Object.entries(labels)){const wrap=document.createElement("div");wrap.innerHTML=`<label for="gfLayout-${key}">${label}</label><input class="field" type="number" id="gfLayout-${key}" min="${A.range[key][0]}" max="${A.range[key][1]}" step="1">`;fields.append(wrap);}
+ for(const [key,label,options] of [["fit","Enquadramento",[["contain","Preservar imagem inteira"],["cover","Preencher (pode cortar bordas)"]]],["align","Alinhamento",[["center","Centro"],["left","Esquerda"],["right","Direita"]]]]){const wrap=document.createElement("div");wrap.innerHTML=`<label for="gfLayout-${key}">${label}</label><select id="gfLayout-${key}" class="field">${options.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>`;fields.append(wrap);}
+ const assetNames={hero_image:"Banner principal",decor_hero_left_top:"GIF superior",decor_hero_left_bottom:"GIF inferior",decor_header_left:"Enfeite esquerdo do cabeçalho",decor_header_right:"Enfeite direito do cabeçalho"};
+ for(const key of A.assets){const wrap=document.createElement("div");wrap.className="gf-device-asset";wrap.innerHTML=`<label for="gfAsset-${key}">${assetNames[key]}</label><select class="field" id="gfAsset-${key}"><option value="inherit">Usar imagem geral</option><option value="custom">Imagem exclusiva</option><option value="off">Ocultar neste tamanho</option></select><input type="file" class="field" id="gfFile-${key}" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Arquivo: ${assetNames[key]}"><img id="gfImg-${key}" alt="" hidden>`; $("gfDeviceAssets").append(wrap);}
+ const device=()=>$("gfDevice").value, profile=()=>draft.responsive_appearance[device()];
+ const changed=()=>{persist();say("Personalização salva no rascunho. Publique quando estiver pronta.");};
+ const renderPalettes=()=>{const sel=$("gfPaletteList");sel.replaceChildren(new Option("Escolher paleta…",""));draft.responsive_appearance.palettes.forEach((p,i)=>sel.add(new Option(p.name,String(i))));};
+ const render=()=>{const p=profile();for(const k of [...Object.keys(labels),"fit","align"]){const el=$("gfLayout-"+k);if(k==="columns")el.max=A.defaults[device()].columns;el.value=p[k];}for(const k of A.assets){const selected=Object.hasOwn(p,k), mode=selected?(p[k]===null?"off":"custom"):"inherit";$("gfAsset-"+k).value=mode;$("gfFile-"+k).hidden=mode!=="custom";$("gfFile-"+k).value="";const img=$("gfImg-"+k);const src=mode==="custom"?p[k]:mode==="inherit"?draft[k]:null;if(src){img.src=src;img.hidden=false;}else{img.removeAttribute("src");img.hidden=true;}}};
+ $("gfDevice").onchange=render;
+ for(const k of [...Object.keys(labels),"fit","align"])$("gfLayout-"+k).onchange=()=>{const el=$("gfLayout-"+k),p=profile();if(k in labels){if(el.value===""){el.value=p[k];return;}p[k]=Math.max(Number(el.min),Math.min(Number(el.max),Math.round(Number(el.value))));el.value=p[k];}else p[k]=el.value;changed();};
+ for(const k of A.assets){
+  $("gfAsset-"+k).onchange=()=>{const mode=$("gfAsset-"+k).value;if(mode==="inherit")delete profile()[k];else if(mode==="off")profile()[k]=null;else{ $("gfFile-"+k).hidden=false;$("gfFile-"+k).focus();return;}render();changed();};
+  $("gfFile-"+k).onchange=async()=>{const file=$("gfFile-"+k).files[0];if(!file)return;const d=device(),max=k==="hero_image"?5:20;if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>max*1024*1024){say("Selecione uma imagem JPG, PNG, WEBP ou GIF de até "+max+" MB.",false);$("gfFile-"+k).value="";return;}try{const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[file.type];const path="homepage/drafts/responsive-"+d+"-"+k+"-"+crypto.randomUUID()+"."+ext;const {error}=await db.storage.from("product-images").upload(path,file,{upsert:false,contentType:file.type});if(error)throw error;draft.responsive_appearance[d][k]=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;changed();render();}catch(e){say("Não foi possível guardar a imagem: "+e.message,false);render();}};
+ }
+ $("gfResetDevice").onclick=()=>{if(!confirm("Restaurar as dimensões e imagens gerais apenas deste tamanho de tela?"))return;draft.responsive_appearance[device()]=A.normalize({})[device()];render();changed();};
+ $("gfPreviewDevice").onclick=async()=>{try{await refresh();const box=$("gfDeviceViewport"),width={desktop:1440,notebook:1280,tablet:820,mobile:390}[device()];box.hidden=false;const iframe=document.createElement("iframe");iframe.title="Prévia do catálogo: "+device();iframe.width=width;iframe.height=680;iframe.src="./?gf-preview=1";box.replaceChildren(iframe);}catch(e){say("Não foi possível abrir a prévia: "+e.message,false);}};
+ $("gfSavePalette").onclick=()=>{const name=$("gfPaletteName").value.trim();if(!name){say("Informe um nome para salvar a paleta.",false);return;}const list=draft.responsive_appearance.palettes,index=list.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());if(index<0&&list.length>=20){say("Limite de 20 paletas.",false);return;}const value={name,colors:getColors()};if(index>=0){if(!confirm("Substituir a paleta "+name+"?"))return;list[index]=value;}else list.push(value);renderPalettes();$("gfPaletteName").value="";changed();};
+ $("gfUsePalette").onclick=()=>{const value=$("gfPaletteList").value;if(value==="")return;const palette=draft.responsive_appearance.palettes[Number(value)];if(!palette)return;for(const [id,key] of Object.entries(colorIds))if(palette.colors[key])$(id).value=palette.colors[key];Object.assign(draft,getColors());applyColorPreview();window.updateThemeColorLabels?.();changed();};
+ $("gfDeletePalette").onclick=()=>{const value=$("gfPaletteList").value;if(value===""||!confirm("Remover esta paleta salva?"))return;draft.responsive_appearance.palettes.splice(Number(value),1);renderPalettes();changed();};
+ render();renderPalettes();
+}
 async function publish(){
  const btn=$("gfPublishDraft");btn.disabled=true;
  try{
@@ -64,8 +99,12 @@ async function publish(){
   for(const [k,prefix,max] of [["logo_image","logo",5],["hero_image","banner",5],["decor_header_left","decorHeaderLeft",5],["decor_header_right","decorHeaderRight",5],["decor_hero_left_top","decorHeroFrameTop",20],["decor_hero_left_bottom","decorHeroFrameBottom",20]])if(k in draft)payload[k]=draft[k]===null?null:await upload(draft[k],prefix,max);
   if(Array.isArray(draft.shortcuts)){payload.shortcuts=[];for(let i=0;i<draft.shortcuts.length;i++){const item=draft.shortcuts[i],src=typeof item==="string"?item:item.image;payload.shortcuts.push({image:await upload(src,"carrossel-"+(i+1),5)});}}
   if(Array.isArray(draft.seasonal_campaigns)){payload.seasonal_campaigns=[];for(let i=0;i<draft.seasonal_campaigns.length;i++){const c={...draft.seasonal_campaigns[i]};if(c.banner)c.banner=await upload(c.banner,"campanha-"+i,5);payload.seasonal_campaigns.push(c);}}
+  if(draft.responsive_appearance&&window.GFAppearance){
+   payload.responsive_appearance=window.GFAppearance.normalize(draft.responsive_appearance);
+   for(const d of window.GFAppearance.devices)for(const k of window.GFAppearance.assets){const p=payload.responsive_appearance[d];if(typeof p[k]==="string")p[k]=await upload(p[k],"responsive-"+d+"-"+k,k==="hero_image"?5:20);}
+  }
   const {error}=await db.from("store_settings").upsert(payload,{onConflict:"id"});if(error)throw error;
-  Object.assign(base,payload);localStorage.removeItem(KEY);say("Publicado! As alterações já foram enviadas para a loja oficial.");btn.disabled=false;
+  Object.assign(base,payload);Object.assign(draft,payload);localStorage.removeItem(KEY);say("Publicado! As alterações já foram enviadas para a loja oficial.");btn.disabled=false;
  }catch(e){say("Não foi possível publicar: "+e.message,false);btn.disabled=false;}
 }
 async function init(){
@@ -76,7 +115,7 @@ async function init(){
  for(const [id,key] of [["logoPreview","logo_image"],["heroPreview","hero_image"],["decorHeaderLeftPreview","decor_header_left"],["decorHeaderRightPreview","decor_header_right"],["decorHeroFrameTopPreview","decor_hero_left_top"],["decorHeroFrameBottomPreview","decor_hero_left_bottom"]])if(draft[key]){const el=$(id);el.src=draft[key];el.style.display="block";}
  if(Array.isArray(draft.shortcuts)){currentTiles=draft.shortcuts.map(x=>typeof x==="string"?x:x.image).filter(Boolean);if(window.renderCarouselAdmin)renderCarouselAdmin();}
  if(typeof seasonalCampaigns!=="undefined"){seasonalCampaigns=window.gfDraftCampaigns;if(window.renderCampaignList)renderCampaignList();}
- makePanel();
+ makePanel();makeResponsivePanel();
  const watch=["themeBg","themeHeader","themeSurface","themePrimary","themeDetails","themeText","themeSecondary","themeAccent","logoFile","heroFile","carouselFiles","decorHeaderLeftFile","decorHeaderRightFile","decorHeroFrameTopFile","decorHeroFrameBottomFile"];
  watch.forEach(id=>$(id)?.addEventListener("change",()=>refresh()));
  watch.filter(id=>id.startsWith("theme")).forEach(id=>$(id)?.addEventListener("input",()=>{applyColorPreview();say("Prévia das cores atualizada. Ainda não publicada.");}));
