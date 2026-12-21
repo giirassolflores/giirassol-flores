@@ -452,12 +452,12 @@ function openProductDetails(id){
 }
 function closeProductDetails(){const dialog=document.getElementById('productDialog');if(!dialog?.classList.contains('open'))return;dialog.classList.remove('open');dialog.setAttribute('aria-hidden','true');document.body.style.overflow='';restoreDialogFocus(dialog);}
 document.addEventListener('keydown',event=>{
-  const dialog=['orderConfirmation','productDialog'].map(id=>document.getElementById(id)).find(el=>el?.classList.contains('open'));
+  const dialog=['orderConfirmation','productDialog','mobileDrawer'].map(id=>document.getElementById(id)).find(el=>el?.classList.contains('open'));
   if(!dialog){
     if(event.key==='Escape'&&document.getElementById('cart')?.classList.contains('open')){event.preventDefault();toggleCart();}
     return;
   }
-  if(event.key==='Escape'){event.preventDefault();if(dialog.id==='orderConfirmation'){if(!window.gfSavingOrder)closeOrderConfirmation();}else closeProductDetails();return;}
+  if(event.key==='Escape'){event.preventDefault();if(dialog.id==='orderConfirmation'){if(!window.gfSavingOrder)closeOrderConfirmation();}else if(dialog.id==='mobileDrawer')toggleMobileMenu(false);else closeProductDetails();return;}
   if(event.key!=='Tab')return;
   const controls=[...dialog.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length);
   if(!controls.length){event.preventDefault();return;}
@@ -560,10 +560,20 @@ async function applyStoreCoupon(){
 }
 function clearStoreCoupon(){appliedCoupon=null;const input=document.getElementById('couponInput'),status=document.getElementById('couponStatus');if(input)input.value='';if(status)status.textContent='';renderCart();}
 
-function toggleMobileMenu(open){const drawer=document.getElementById('mobileDrawer'),shade=document.getElementById('mobileMenuShade');if(!drawer||!shade)return;drawer.classList.toggle('open',!!open);shade.classList.toggle('open',!!open)}
+function toggleMobileMenu(open){
+ const drawer=document.getElementById('mobileDrawer'),shade=document.getElementById('mobileMenuShade'),control=document.querySelector('[aria-controls="mobileDrawer"]');
+ if(!drawer||!shade)return;
+ const wasOpen=drawer.classList.contains('open');
+ if(wasOpen===!!open)return;
+ if(!open&&control?.getClientRects().length)control.focus({preventScroll:true});
+ drawer.classList.toggle('open',!!open);shade.classList.toggle('open',!!open);
+ drawer.setAttribute('aria-hidden',String(!open));control?.setAttribute('aria-expanded',String(!!open));
+ if(open){drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');focusDialog(drawer);}
+ else{drawer.removeAttribute('role');drawer.removeAttribute('aria-modal');modalFocusOrigins.delete(drawer);}
+}
 function toggleSearch(){const box=document.getElementById('mobileSearch');if(!box)return;box.classList.toggle('open');if(box.classList.contains('open'))document.getElementById('mobileSearchInput').focus()}
 function searchProducts(value){renderProducts()}
-function contactStore(){const phone=(settings.phone||'').replace(/\D/g,'');if(phone)window.open('https://wa.me/'+phone,'_blank');else document.querySelector('.footer')?.scrollIntoView({behavior:'smooth'})}
+function contactStore(){const phone=(settings.phone||'').replace(/\D/g,'');if(phone)window.open('https://wa.me/'+phone,'_blank','noopener,noreferrer');else document.querySelector('.footer')?.scrollIntoView({behavior:'smooth'})}
 function toggleFavorite(id,button){id=String(id);favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];localStorage.setItem('gf_favorites',JSON.stringify(favorites));if(favoritesOnly){renderProducts();return;}if(button)button.classList.toggle('is-favorite',favorites.includes(id))}
 function updateFavoritesTools(){const tools=document.getElementById('favoritesTools'),copy=document.getElementById('favoritesToolsCopy');if(!tools||!copy)return;const saved=products.filter(p=>favorites.includes(String(p.id)));tools.classList.toggle('visible',favoritesOnly);copy.innerHTML='Meus favoritos <small>'+saved.length+' '+(saved.length===1?'produto salvo':'produtos salvos')+' nesta lista.</small>';}
 function showFavorites(){active='Todos';favoritesOnly=true;renderTabs();renderProducts();toggleMobileMenu(false);document.getElementById('products').scrollIntoView({behavior:'smooth',block:'start'})}
