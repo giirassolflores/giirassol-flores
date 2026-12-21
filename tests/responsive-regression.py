@@ -101,7 +101,7 @@ with sync_playwright() as pw:
             if name=='index.html':
                 result=page.evaluate("""()=>{const input=document.getElementById('mobileSearchInput');input.value='flór comum';renderProducts();const ok=document.getElementById('products').textContent.includes('Flor comum de teste')&&!document.getElementById('products').textContent.includes('Flor especial de teste');input.value='';renderProducts();return ok;}""")
                 if not result:failures.append([key,'accent-insensitive catalog search'])
-                if page.locator('.hero-copy h1').count()!=1:
+                if page.locator('.catalog-heading h1').count()!=1:
                     failures.append([key,'semantic main heading'])
                 mobile_menu=page.locator('[aria-controls="mobileDrawer"]')
                 if mobile_menu.is_visible():
