@@ -5,7 +5,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 f=runpy.run_path(str(Path(__file__).with_name('browser-regression.py')),run_name='appearance_fixtures')
 origin,server,handle=f['origin'],f['server'],f['handle']
-mock=f['mock'].replace("shortcuts:[],seasonal_campaigns:[]","hero_image:'https://example.test/banner.png',decor_hero_left_top:'https://example.test/top.gif',decor_hero_left_bottom:'https://example.test/bottom.gif',shortcuts:[{image:'images/1.jpeg'},{image:'images/2.jpeg'},{image:'images/3.jpeg'},{image:'images/4.jpeg'}],seasonal_campaigns:[],responsive_appearance:{notebook:{height:220,hero_image:'https://example.test/notebook.png'},mobile:{decor_hero_left_top:null}}").replace("upsert(){write=true;return q}","upsert(payload){window.qaCalls.push({table,payload});write=true;return q}")
+mock=f['mock'].replace("shortcuts:[],seasonal_campaigns:[]","logo_image:'https://example.test/logo.png',hero_image:'https://example.test/banner.png',decor_header_left:'https://example.test/left.png',decor_header_right:'https://example.test/right.png',decor_hero_left_top:'https://example.test/top.gif',decor_hero_left_bottom:'https://example.test/bottom.gif',shortcuts:[{image:'images/1.jpeg'},{image:'images/2.jpeg'},{image:'images/3.jpeg'},{image:'images/4.jpeg'}],seasonal_campaigns:[],responsive_appearance:{notebook:{height:220,hero_image:'https://example.test/notebook.png',leftX:12,leftY:0,leftSize:80,rightSize:90},mobile:{decor_hero_left_top:null}}").replace("upsert(){write=true;return q}","upsert(payload){window.qaCalls.push({table,payload});write=true;return q}")
 def image_bytes(size):
     buf=io.BytesIO();Image.new('RGB',size,'#debeaa').save(buf,format='PNG');return buf.getvalue()
 banner=image_bytes((1080,720));strip=image_bytes((1080,135))
@@ -38,6 +38,14 @@ with sync_playwright() as pw:
         assert abs(g['banner']-g['strip'])<=2,(w,g)
         buttons=page.locator('.mobile-head-actions button').evaluate_all('(els)=>els.map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}})')
         assert buttons[0]['right']<=buttons[1]['left']+1 and abs(buttons[0]['top']-buttons[1]['top'])<=2,(w,buttons)
+        header=page.evaluate('''()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};return {host:rect('.brand-header'),logo:rect('.store-logo'),menu:rect('.menu-open'),actions:rect('.mobile-head-actions'),left:rect('#decorHeaderLeft'),right:rect('#decorHeaderRight')}}''')
+        assert header['left']['width']>0 and header['right']['width']>0,(w,header)
+        assert header['left']['left']>=header['host']['left']-1 and header['right']['right']<=header['host']['right']+1,(w,header)
+        assert header['left']['right']<=header['menu']['left']+1 and header['right']['left']>=header['actions']['right']-1,(w,header)
+        assert header['menu']['right']<=header['logo']['left']+1 and header['actions']['left']>=header['logo']['right']-1,(w,header)
+        assert abs(header['right']['right']-header['host']['right'])<=2,(w,header)
+        assert abs(header['left']['left']-header['host']['left']-(12 if d=='notebook' else 0))<=2,(w,header)
+        if d=='notebook':assert abs(header['left']['top']-header['host']['top'])<=2 and header['left']['width']<=81,(w,header)
         assert g['waY']>=g['dockY']-2 and g['cartY']>=g['dockY']-2 and g['waBottom']<=g['dockBottom']+2 and g['cartBottom']<=g['dockBottom']+2,(w,g)
         print(w,d,cols,'cards; banner/GIF:',round(m['banner']),round(m['gif']))
         assert not errors,errors
@@ -49,7 +57,12 @@ with sync_playwright() as pw:
     assert page.locator('#gfLayout-height').input_value()=='220'
     page.locator('#gfLayout-height').fill('260')
     page.locator('#gfLayout-height').blur()
+    assert page.locator('#gfLayout-leftX').input_value()=='12'
+    page.locator('#gfLayout-leftX').fill('23');page.locator('#gfLayout-leftX').blur()
+    page.locator('#gfLayout-leftY').fill('100');page.locator('#gfLayout-leftY').blur()
+    page.locator('#gfLayout-rightSize').fill('110');page.locator('#gfLayout-rightSize').blur()
     page.locator('#gfDevice').select_option('mobile')
+    assert page.locator('#gfLayout-leftX').input_value()=='0'
     assert page.locator('#gfLayout-height').input_value()=='260'
     page.locator('#gfLayout-columns').fill('1');page.locator('#gfLayout-columns').blur()
     page.locator('#gfDevice').select_option('notebook')
@@ -62,10 +75,13 @@ with sync_playwright() as pw:
     frame=page.frame_locator('#gfDeviceViewport iframe')
     frame.locator('.hero-background').wait_for()
     assert frame.locator('html').get_attribute('data-gf-device')=='notebook'
+    assert frame.locator('#decorHeaderLeft').evaluate("el=>parseFloat(el.style.left)")==23
+    assert frame.locator('#decorHeaderRight').evaluate("el=>parseFloat(el.style.width)")==110
     page.locator('#gfPublishDraft').click()
     page.wait_for_function("qaCalls.some(x=>x.table==='store_settings'&&x.payload.responsive_appearance)")
     saved=page.evaluate("qaCalls.find(x=>x.table==='store_settings'&&x.payload.responsive_appearance).payload")
     assert saved['responsive_appearance']['notebook']['height']==260 and saved['responsive_appearance']['mobile']['columns']==1
+    assert saved['responsive_appearance']['notebook']['leftX']==23 and saved['responsive_appearance']['notebook']['leftY']==100 and saved['responsive_appearance']['notebook']['rightSize']==110
     assert 'shortcuts' in saved and len(saved['shortcuts'])==4
     assert not errors,errors
     browser.close()

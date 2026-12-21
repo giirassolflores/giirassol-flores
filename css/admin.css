@@ -370,3 +370,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #gfResponsivePanel .gf-responsive-actions .field{flex:1;min-width:min(100%,180px)}
 #gfDeviceViewport{overflow:auto;max-width:100%;border:1px solid #ddd4c4;border-radius:12px;margin:12px 0;background:#fff}
 #gfDeviceViewport iframe{display:block;max-width:none;border:0}
+
+#gfResponsivePanel .gf-header-position-group{min-width:0;margin:0;padding:12px;border:1px solid #ddd4c4;border-radius:12px}
+#gfResponsivePanel .gf-header-position-group legend{font-weight:700;padding:0 5px}
+#gfResponsivePanel .gf-header-position-group div+div{margin-top:9px}
