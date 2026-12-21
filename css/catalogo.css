@@ -1659,3 +1659,9 @@ body:has(.mobile-drawer.open) .cartbox{z-index:19!important}
   header.brand-header img.header-decor.decor-left[src]{left:clamp(82px,12vw,190px)!important;max-width:12%!important}
   header.brand-header img.header-decor.decor-right[src]{right:clamp(132px,16vw,230px)!important;max-width:12%!important}
 }
+
+/* The search and cart are flex children, not independently positioned icons. */
+header.brand-header .mobile-head-actions .mobile-head-action{
+  position:relative!important;top:auto!important;left:auto!important;right:auto!important;
+  transform:none!important;flex:0 0 auto!important;
+}

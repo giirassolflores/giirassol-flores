@@ -36,6 +36,8 @@ with sync_playwright() as pw:
         g=page.evaluate('''()=>{const rect=s=>document.querySelector(s).getBoundingClientRect();const c=rect('#products'),t=rect('#tabs'),i=rect('.carousel-wrap'),banner=rect('.hero-background'),strip=rect('#decorHeroFrameBottom'),dock=rect('.mobile-bottom-nav'),wa=rect('.whatsapp-float'),cart=rect('.carttoggle');return {catalog:c.width,tabs:t.width,inspiration:i.width,banner:banner.width,strip:strip.width,waY:wa.y,cartY:cart.y,dockY:dock.y,dockBottom:dock.bottom,waBottom:wa.bottom,cartBottom:cart.bottom}}''')
         assert g['catalog']>=min(w*.88,1680)-2 and abs(g['catalog']-g['tabs'])<3 and abs(g['catalog']-g['inspiration'])<3,(w,g)
         assert abs(g['banner']-g['strip'])<=2,(w,g)
+        buttons=page.locator('.mobile-head-actions button').evaluate_all('(els)=>els.map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}})')
+        assert buttons[0]['right']<=buttons[1]['left']+1 and abs(buttons[0]['top']-buttons[1]['top'])<=2,(w,buttons)
         assert g['waY']>=g['dockY']-2 and g['cartY']>=g['dockY']-2 and g['waBottom']<=g['dockBottom']+2 and g['cartBottom']<=g['dockBottom']+2,(w,g)
         print(w,d,cols,'cards; banner/GIF:',round(m['banner']),round(m['gif']))
         assert not errors,errors
