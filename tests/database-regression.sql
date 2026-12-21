@@ -108,7 +108,7 @@ DO $$BEGIN
 END$$;
 RESET ROLE;
 -- Test all quantities against the independently approved tariff, without production data.
-DO $DECLARE n int; expected numeric[]:=ARRAY[50,75,100,125,150,165,180,195,205,220,240,255,270,285,300,315,330,350,365,380,400,420,440,460,480,500,520,540,560,580,590,600,615,625,635,645,655,670,680,690,700,710,725,735,745,755,765,780,790,800]; BEGIN
+DO $qa$DECLARE n int; expected numeric[]:=ARRAY[50,75,100,125,150,165,180,195,205,220,240,255,270,285,300,315,330,350,365,380,400,420,440,460,480,500,520,540,560,580,590,600,615,625,635,645,655,670,680,690,700,710,725,735,745,755,765,780,790,800]; BEGIN
  FOR n IN 1..50 LOOP
  INSERT INTO public.orders VALUES(gen_random_uuid(),'recebido',jsonb_build_array(jsonb_build_object('product_id',4,'quantity',n)),expected[n]);
  END LOOP;
@@ -118,6 +118,6 @@ DO $DECLARE n int; expected numeric[]:=ARRAY[50,75,100,125,150,165,180,195,205,2
  BEGIN INSERT INTO public.orders VALUES(gen_random_uuid(),'recebido','[{"product_id":4,"quantity":10}]',275);
  RAISE EXCEPTION 'FAIL: old price accepted';
  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE 'Os preços foram atualizados%' THEN RAISE; END IF; END;
- RAISE NOTICE 'PASS: 50 approved prices and quote boundary'; END$;
+ RAISE NOTICE 'PASS: 50 approved prices and quote boundary'; END $qa$;
 ROLLBACK;
 \echo ALL DATABASE REGRESSION CHECKS PASSED
