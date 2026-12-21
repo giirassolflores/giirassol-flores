@@ -101,6 +101,18 @@ with sync_playwright() as pw:
             if name=='index.html':
                 result=page.evaluate("""()=>{const input=document.getElementById('mobileSearchInput');input.value='flór comum';renderProducts();const ok=document.getElementById('products').textContent.includes('Flor comum de teste')&&!document.getElementById('products').textContent.includes('Flor especial de teste');input.value='';renderProducts();return ok;}""")
                 if not result:failures.append([key,'accent-insensitive catalog search'])
+                if page.locator('.catalog-heading h1').count()!=1:
+                    failures.append([key,'semantic main heading'])
+                mobile_menu=page.locator('[aria-controls="mobileDrawer"]')
+                if mobile_menu.is_visible():
+                    mobile_menu.click()
+                    drawer=page.locator('#mobileDrawer')
+                    if drawer.get_attribute('aria-hidden')!='false' or mobile_menu.get_attribute('aria-expanded')!='true' or not drawer.evaluate('el=>el.contains(document.activeElement)'):
+                        failures.append([key,'catalog drawer open and focus'])
+                    verify(page,f'{key} catalog drawer')
+                    page.keyboard.press('Escape')
+                    if drawer.get_attribute('aria-hidden')!='true' or not mobile_menu.evaluate('el=>el===document.activeElement'):
+                        failures.append([key,'catalog drawer Escape'])
                 detail=page.locator('#products button[aria-label="Ver detalhes de Flor comum de teste"]').first
                 detail.click()
                 verify(page,f'{key} product dialog')
@@ -144,6 +156,22 @@ with sync_playwright() as pw:
         page.locator('#agendaNext').click()
         if 'fevereiro' not in page.locator('#agendaMonthLabel').inner_text().lower():
             failures.append([key,'month-end agenda navigation'])
+        # Calendar shows all appointments, including crowded dates, and ignores canceled orders.
+        page.evaluate("""()=>{window.qaOriginalOrders=window.gfOrdersCache;const original=window.gfOrdersCache[0];const extra=Array.from({length:4},(_,i)=>({...original,id:'agenda-'+i,order_number:980+i,customer_name:'Pedido de agenda '+i,delivery_date:'2099-01-01',delivery_time:'10:00'}));window.gfOrdersCache=[...window.qaOriginalOrders,...extra,{...original,id:'late',delivery_date:'2000-01-01'},{...original,id:'undated',delivery_date:null},{...original,id:'cancelled',status:'cancelado',delivery_date:'2099-01-01'}];gfAgendaMonth=new Date(2099,0,1);renderAgenda(window.gfOrdersCache);}""")
+        day=page.locator('#agendaCalendar [data-agenda-date="2099-01-01"]')
+        day.click()
+        if page.locator('#agendaSelectedDay [data-agenda-order]').count()!=5 or day.get_attribute('aria-pressed')!='true':
+            failures.append([key,'calendar crowded day'])
+        if page.locator('#agendaLateCount').inner_text()!='1' or page.locator('#agendaUndatedCount').inner_text()!='1':
+            failures.append([key,'calendar attention counts'])
+        verify(page,f'{key} populated agenda')
+        page.locator('#agendaSelectedDay [data-agenda-order="qa-order-1"]').click()
+        if not order.locator('.order-full-details').evaluate('el=>el.open'):
+            failures.append([key,'agenda opens order'])
+        page.evaluate("window.gfOrdersCache=window.qaOriginalOrders;renderAgenda(window.gfOrdersCache)")
+        page.locator('#agendaToday').click()
+        if not page.locator('#agendaCalendar [aria-current="date"][aria-pressed="true"]').count():
+            failures.append([key,'today agenda shortcut'])
         # Export actual fictitious records, not a production dump.
         if menu.is_visible():menu.click()
         page.locator('#adminNav button[data-panel="backup"]').click()
@@ -156,6 +184,14 @@ with sync_playwright() as pw:
         backup=json.loads(Path(downloaded.value.path()).read_text())
         if len(backup['tables'])!=13 or backup['counts']['orders']!=1 or backup['tables']['orders'][0]['status']!='em_producao':
             failures.append([key,'backup content'])
+        # Validate a downloaded JSON locally, then reject corrupt counts.
+        page.locator('#verifyBackupFile').set_input_files({'name':'backup.json','mimeType':'application/json','buffer':json.dumps(backup).encode()})
+        page.wait_for_function("document.getElementById('backupVerifyStatus').textContent.includes('Estrutura válida')")
+        broken=json.loads(json.dumps(backup))
+        broken['counts']['orders']+=1
+        page.locator('#verifyBackupFile').set_input_files({'name':'corrupt.json','mimeType':'application/json','buffer':json.dumps(broken).encode()})
+        page.wait_for_function("document.getElementById('backupVerifyStatus').textContent.includes('Arquivo não validado')")
+        verify(page,f'{key} backup verification')
         with page.expect_download() as downloaded:
             page.locator('#exportProductsCsv').click()
         if 'Flor comum de teste' not in Path(downloaded.value.path()).read_text():

@@ -1062,7 +1062,7 @@ main.wrap{width:min(100% - 36px,1120px);max-width:1120px;margin:0 auto;padding:0
 .featured-price del{font-size:11px;color:#8b8175;font-weight:500}
 .featured-detail{margin-top:auto;min-height:40px;border-radius:10px}
 .catalog-heading{max-width:1120px;margin:0 auto 12px;padding:0 18px}
-.catalog-heading h2{font:600 clamp(25px,3vw,34px) "Playfair Display",Georgia,serif;color:var(--ink);margin:0}
+.catalog-heading h1{font:600 clamp(25px,3vw,34px) "Playfair Display",Georgia,serif;color:var(--ink);margin:0}
 .catalog-heading p{margin:5px 0 0;color:var(--green);font-size:17px;font-weight:750}
 .catalog-layout{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;align-items:start;padding:0 18px 22px}
 .catalog-filters{position:sticky;top:16px;background:var(--paper,#fffaf0);border:1px solid color-mix(in srgb,var(--ink,#51483d) 12%,transparent);border-radius:15px;padding:16px;box-shadow:0 4px 16px rgba(40,30,15,.05)}
@@ -1103,7 +1103,7 @@ main.wrap{width:min(100% - 36px,1120px);max-width:1120px;margin:0 auto;padding:0
   .featured-card h3{font-size:13px!important}
   .featured-detail{min-height:36px!important;font-size:12px!important}
   .catalog-heading{padding:0 14px!important;margin:20px auto 10px!important}
-  .catalog-heading h2{font-size:25px!important}
+  .catalog-heading h1{font-size:25px!important}
   .catalog-heading p{font-size:16px!important}
   .catalog-layout{display:flex!important;flex-direction:column!important;gap:10px!important;padding:0 12px 22px!important}
   .catalog-filters{position:static!important;width:100%!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px 9px!important;padding:11px!important;border-radius:12px!important}
@@ -1130,7 +1130,7 @@ main.wrap#catalogArea{
   padding:28px 0 26px!important;margin:0!important;
 }
 #catalogArea .catalog-heading{text-align:center!important;margin:0 auto 14px!important;padding:0 14px!important}
-#catalogArea .catalog-heading h2{text-align:center!important;margin:0 auto!important}
+#catalogArea .catalog-heading h1{text-align:center!important;margin:0 auto!important}
 #catalogArea .catalog-heading p{text-align:center!important;margin:6px auto 0!important}
 #catalogArea .catalog-results>.intro{display:none!important}
 #catalogArea .catalog-layout{background:transparent!important}
@@ -1163,7 +1163,7 @@ main.wrap#catalogArea{
 @media(max-width:700px){
   main.wrap#catalogArea{padding:22px 0 24px!important}
   #catalogArea .catalog-heading{margin:0 auto 14px!important;padding:0 12px!important}
-  #catalogArea .catalog-heading h2{font-size:27px!important}
+  #catalogArea .catalog-heading h1{font-size:27px!important}
   #catalogArea .catalog-heading p{font-size:17px!important}
   #catalogArea .catalog-layout{padding:0 12px 20px!important}
   #catalogArea .catalog-filter-trigger{margin:0 0 12px 0!important;padding:8px 14px!important;min-height:38px!important}
@@ -1519,3 +1519,10 @@ main.wrap#catalogArea{
 .carousel-pause{position:absolute;z-index:4;top:8px;right:20px;background:#fffaf1;color:#40331d;border:1px solid #d4c19e;box-shadow:0 1px 5px #0003;border-radius:999px;padding:6px 11px;min-height:32px;font:700 12px "Lato",Arial,sans-serif;cursor:pointer}
 .carousel-pause[hidden]{display:none!important}
 @media(max-width:700px){.carousel-pause{right:14px;top:8px}}
+
+/* Refinamento de interação sem substituir a identidade visual. */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--green,#687c52);outline-offset:3px}
+.mobile-drawer.open{overscroll-behavior:contain;padding-block:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-bottom))}
+.mobile-drawer>button,.drawer-head button{min-height:44px;overflow-wrap:anywhere}
+.product h3,.featured-card h3,.promotion-card-name{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.promotions-hint span{animation:none!important}}

@@ -134,13 +134,13 @@ def main():
                     context.close()
                 old,new=variants
                 # Check rule totals, layout and all significant visible controls at same viewport.
-                equal=({k:v for k,v in old[0].items() if k!='rules'}=={k:v for k,v in new[0].items() if k!='rules'}) if name=='index.html' else old[0]==new[0]
-                if name=='admin.html' and not query:
-                    # Intentional login change: recovery button adds vertical height, but existing controls retain geometry.
-                    def login_metrics(m):
-                        return {**{k:v for k,v in m.items() if k not in ('height','elements')},
-                                'elements':[e[:7]+['height intentionally changed']+e[8:] if e[0]=='MAIN' or e[1]=='login' else e for e in m['elements'] if e[1]!='recoverAdminBtn']}
-                    equal=login_metrics(old[0])==login_metrics(new[0]) and 25 <= new[0]['height']-old[0]['height'] <= 80
+                def comparable(m):
+                    result={k:v for k,v in m.items() if k!='rules'}
+                    if name=='index.html':
+                        # Main catalog heading is now semantic H1; its visual metrics must stay unchanged.
+                        result['elements']=[['H2']+e[1:] if e[0]=='H1' and e[3]=='Todos os produtos' else e for e in m['elements']]
+                    return result
+                equal=comparable(old[0])==comparable(new[0])
                 print(json.dumps({'page':name,'mode':query or 'public','width':width,'same_layout':equal,'old_rules':old[0]['rules'],'new_rules':new[0]['rules'],'old_errors':old[1],'new_errors':new[1]},ensure_ascii=False),flush=True)
                 if not equal:
                     diffs={k:[old[0][k],new[0][k]] for k in old[0] if old[0][k]!=new[0][k] and k!='elements'}

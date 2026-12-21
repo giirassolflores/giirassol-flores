@@ -442,30 +442,45 @@ document.addEventListener("click",e=>{if(e.target&&e.target.id==="refreshProduct
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="refreshSmartAlerts")renderSmartAlerts(window.gfOrdersCache||[],typeof crmCustomers!=="undefined"?crmCustomers:[]);});
 function moneyAdmin(value){return "R$ "+Number(value||0).toFixed(2).replace(".",",");}
 let gfAgendaMonth=new Date();gfAgendaMonth.setDate(1);
+let gfAgendaSelected="";
+function agendaDateLabel(key,options){return new Date(key+"T12:00:00").toLocaleDateString("pt-BR",options);}
 function renderAgenda(orders){
- const box=$("agendaCalendar"),label=$("agendaMonthLabel"),upcoming=$("agendaUpcoming");if(!box||!label)return;
+ const box=$("agendaCalendar"),label=$("agendaMonthLabel"),upcoming=$("agendaUpcoming"),daily=$("agendaSelectedDay"),attention=$("agendaAttention");if(!box||!label||!daily||!attention)return;
  const data=(Array.isArray(orders)?orders:[]).filter(o=>o.status!=="cancelado"&&o.status!=="entregue");
  const year=gfAgendaMonth.getFullYear(),month=gfAgendaMonth.getMonth();
- label.textContent=new Date(year,month,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
- const keyOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
- const today=new Date(),todayKey=keyOf(today),first=new Date(year,month,1),start=new Date(year,month,1-first.getDay()),days=[];
- const eventFor=(o,date)=>({id:o.id,kind:"delivery",date,number:o.order_number,name:o.customer_name,time:o.delivery_time||"",status:o.status});
+ const today=new Date(),todayKey=orderLocalDateKey(today),first=new Date(year,month,1),start=new Date(year,month,1-first.getDay()),days=[];
+ const monthKey=orderLocalDateKey(first).slice(0,7);
+ if(!gfAgendaSelected.startsWith(monthKey))gfAgendaSelected=todayKey.startsWith(monthKey)?todayKey:orderLocalDateKey(first);
+ label.textContent=first.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+ const statusLabels={recebido:"Aguardando confirmação",em_producao:"Em produção",pronto:"Pronto"};
+ const dateOf=o=>String(o.delivery_date||"").slice(0,10);
+ const timed=o=>String(o.delivery_time||"").slice(0,5);
+ const sorted=list=>[...list].sort((a,b)=>dateOf(a).localeCompare(dateOf(b))||(timed(a)||"99:99").localeCompare(timed(b)||"99:99"));
+ const dated=data.filter(o=>/^\d{4}-\d{2}-\d{2}$/.test(dateOf(o)));
+ const onDate=key=>sorted(dated.filter(o=>dateOf(o)===key));
+ const todayCount=onDate(todayKey).length,overdue=sorted(dated.filter(o=>dateOf(o)<todayKey)),undated=data.filter(o=>!dated.includes(o));
+ $("agendaTodayCount").textContent=String(todayCount);
+ $("agendaLateCount").textContent=String(overdue.length);
+ $("agendaUndatedCount").textContent=String(undated.length);
+ function orderButton(o,withDate){
+  const date=dateOf(o),late=date&&date<todayKey;
+  const method=o.delivery_method==="Entrega em domicílio"?"Entrega":o.delivery_method==="Retirada na loja"?"Retirada":"Entrega/retirada";
+  const status=statusLabels[o.status]||"Status a verificar",time=timed(o);
+  return "<button type='button' class='agenda-appointment' data-agenda-order='"+esc(o.id)+"'><span class='agenda-appointment-main'><strong>#"+esc(o.order_number)+" · "+esc(o.customer_name||"Cliente")+"</strong><small>"+esc(method)+" · "+esc(status)+"</small></span><span class='agenda-appointment-time'>"+(withDate?(date?agendaDateLabel(date,{day:"2-digit",month:"2-digit",year:"numeric"}):"Sem data")+"<br>":"")+(time?esc(time):"Sem horário")+(late?"<br><span class='agenda-late-label'>Atrasado</span>":"")+"</span></button>";
+ }
  for(let i=0;i<42;i++){
-  const d=new Date(start);d.setDate(start.getDate()+i);const key=keyOf(d),events=[];
-  data.forEach(o=>{if(o.delivery_date===key)events.push(eventFor(o,key));});
-  events.sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
-  const eventHtml=events.slice(0,3).map(ev=>"<button type='button' class='agenda-event delivery' data-agenda-order='"+esc(ev.id)+"' aria-label='Abrir pedido "+esc(ev.number)+", entrega ou retirada'>Entrega/retirada · #"+esc(ev.number)+" "+esc(ev.name)+(ev.time?" · "+esc(ev.time):"")+"</button>").join("");
-  const more=events.length>3?"<small class='muted'>+"+(events.length-3)+" compromisso(s)</small>":"";
-  days.push("<div class='agenda-day "+(d.getMonth()!==month?"other ":"")+(key===todayKey?"today":"")+"' data-agenda-date='"+key+"'><div class='agenda-day-number'>"+d.getDate()+"</div>"+eventHtml+more+"</div>");
+  const date=new Date(start);date.setDate(start.getDate()+i);const key=orderLocalDateKey(date),events=onDate(key);
+  const late=key<todayKey&&events.length>0,selected=key===gfAgendaSelected,isToday=key===todayKey;
+  const description=agendaDateLabel(key,{dateStyle:"full"})+", "+events.length+" compromisso(s)"+(late?", atrasado(s)":"");
+  days.push("<button type='button' class='agenda-day agenda-day-button"+(date.getMonth()!==month?" other":"")+(isToday?" today":"")+(late?" late":"")+"' data-agenda-date='"+key+"' aria-pressed='"+selected+"' "+(isToday?"aria-current='date' ":"")+"aria-label='"+esc(description)+"'><span class='agenda-day-number'>"+date.getDate()+"</span>"+(events.length?"<span class='agenda-day-count' aria-hidden='true'>"+events.length+"</span>":"")+"</button>");
  }
  box.innerHTML=days.join("");
- if(upcoming){
-  const endDate=new Date(today);endDate.setDate(today.getDate()+7);const endKey=keyOf(endDate);
-  const list=[];
-  data.forEach(o=>{if(o.delivery_date>=todayKey&&o.delivery_date<=endKey)list.push(eventFor(o,o.delivery_date));});
-  list.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"99:99").localeCompare(b.time||"99:99"));
-  upcoming.innerHTML="<h3 style='margin:0 0 8px;color:var(--green)'>Próximos 7 dias</h3>"+(list.length?list.map(ev=>"<button type='button' class='agenda-upcoming-item' data-agenda-order='"+esc(ev.id)+"' style='display:flex;width:100%;justify-content:space-between;gap:12px;align-items:center;text-align:left;padding:10px;margin:6px 0;border:1px solid var(--line);border-radius:9px;background:var(--surface,#fff);color:inherit;cursor:pointer'><span><b>"+(ev.kind==="production"?"🛠 Produção":"📦 Entrega/retirada")+" · #"+esc(ev.number)+"</b><small style='display:block;color:var(--muted)'>"+esc(ev.name)+"</small></span><span style='white-space:nowrap'>"+new Date(ev.date+"T12:00:00").toLocaleDateString("pt-BR")+(ev.time?" · "+esc(ev.time):"")+"　›</span></button>").join(""):"<p class='muted'>Nenhum compromisso agendado para os próximos 7 dias.</p>");
- }
+ const selected=onDate(gfAgendaSelected);
+ daily.innerHTML="<h3>"+esc(agendaDateLabel(gfAgendaSelected,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+"</h3><p class='muted'>"+selected.length+" compromisso(s) · toque em um pedido para abrir a ficha.</p>"+(selected.length?selected.map(o=>orderButton(o,false)).join(""):"<p class='muted'>Nenhum compromisso para esta data.</p>");
+ const end=new Date(today);end.setDate(today.getDate()+6);
+ const next=sorted(dated.filter(o=>dateOf(o)>=todayKey&&dateOf(o)<=orderLocalDateKey(end)));
+ upcoming.innerHTML="<h3>Próximos 7 dias</h3>"+(next.length?next.map(o=>orderButton(o,true)).join(""):"<p class='muted'>Nenhum compromisso nos próximos 7 dias.</p>");
+ attention.innerHTML="<h3>Pedidos que precisam de atenção</h3><h4>Atrasados ("+overdue.length+")</h4>"+(overdue.length?overdue.map(o=>orderButton(o,true)).join(""):"<p class='muted'>Nenhum pedido atrasado.</p>")+"<h4>Sem data definida ("+undated.length+")</h4>"+(undated.length?undated.map(o=>orderButton(o,true)).join(""):"<p class='muted'>Todos os pedidos ativos têm data.</p>");
 }
 function openAgendaOrder(orderId){
  const card=document.querySelector(".order-admin-card[data-order-id='"+CSS.escape(String(orderId))+"']");
@@ -477,10 +492,17 @@ function openAgendaOrder(orderId){
  const payment=$("orderPaymentFilter");if(payment)payment.value="";
  applyOrderFilters();
  const target=document.querySelector(".order-admin-card[data-order-id='"+CSS.escape(String(orderId))+"']");
- if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.style.outline="3px solid var(--green)";setTimeout(()=>target.style.outline="",2200);const details=target.querySelector(".order-full-details");if(details)details.open=true;}
+ if(target){target.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});target.style.outline="3px solid var(--green)";setTimeout(()=>target.style.outline="",2200);const details=target.querySelector(".order-full-details");if(details){details.open=true;details.querySelector("summary")?.focus({preventScroll:true});}}
 }
-$("agendaCalendar")?.addEventListener("click",e=>{const btn=e.target.closest("[data-agenda-order]");if(btn)openAgendaOrder(btn.dataset.agendaOrder);});
-$("agendaUpcoming")?.addEventListener("click",e=>{const btn=e.target.closest("[data-agenda-order]");if(btn)openAgendaOrder(btn.dataset.agendaOrder);});
+$("agendaCalendar")?.addEventListener("click",e=>{
+ const btn=e.target.closest("[data-agenda-date]");if(!btn)return;
+ gfAgendaSelected=btn.dataset.agendaDate;gfAgendaMonth=new Date(gfAgendaSelected+"T12:00:00");gfAgendaMonth.setDate(1);
+ renderAgenda(window.gfOrdersCache||[]);
+ $("agendaCalendar").querySelector("[data-agenda-date='"+gfAgendaSelected+"']")?.focus({preventScroll:true});
+});
+["agendaUpcoming","agendaSelectedDay","agendaAttention"].forEach(id=>$(id)?.addEventListener("click",e=>{const btn=e.target.closest("[data-agenda-order]");if(btn)openAgendaOrder(btn.dataset.agendaOrder);}));
+$("agendaToday").onclick=()=>{gfAgendaSelected=orderLocalDateKey();gfAgendaMonth=new Date();gfAgendaMonth.setDate(1);renderAgenda(window.gfOrdersCache||[]);};
+
 
 $("agendaPrev").onclick=()=>{gfAgendaMonth=new Date(gfAgendaMonth.getFullYear(),gfAgendaMonth.getMonth()-1,1);renderAgenda(window.gfOrdersCache||[])};
 $("agendaNext").onclick=()=>{gfAgendaMonth=new Date(gfAgendaMonth.getFullYear(),gfAgendaMonth.getMonth()+1,1);renderAgenda(window.gfOrdersCache||[])};
@@ -721,6 +743,33 @@ function downloadBackupText(filename,content,type){
  const url=URL.createObjectURL(new Blob([content],{type}));
  const link=document.createElement("a");link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+function validateBackupPayload(payload){
+ if(!payload||payload.format!=="giirassol-public-data-v1"||!payload.tables||!payload.counts||!Number.isFinite(Date.parse(payload.exported_at)))throw Error("Formato ou data de exportação inválidos.");
+ let total=0;
+ for(const [table,pk] of Object.entries(backupTables)){
+  const rows=payload.tables[table],count=payload.counts[table];
+  if(!Array.isArray(rows)||!Number.isInteger(count)||count!==rows.length)throw Error("Contagem ou tabela inválida: "+table);
+  const seen=new Set();
+  for(const row of rows){
+   if(!row||typeof row!=="object"||Array.isArray(row)||!["string","number"].includes(typeof row[pk])||String(row[pk]).trim()===""||seen.has(String(row[pk])))throw Error("Identificador ausente ou repetido: "+table);
+   seen.add(String(row[pk]));
+  }
+  total+=rows.length;
+ }
+ return {tables:Object.keys(backupTables).length,total};
+}
+$("verifyBackupFile").addEventListener("change",async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const result=$("backupVerifyStatus");
+ result.textContent="Verificando arquivo local…";
+ try{
+  if(file.size>50*1024*1024)throw Error("Arquivo acima do limite de 50 MB para conferência no navegador.");
+  const parsed=JSON.parse(await file.text()),summary=validateBackupPayload(parsed);
+  result.textContent="Estrutura válida: "+summary.tables+" tabelas, "+summary.total+" registros. Nenhum dado foi importado ou enviado.";
+ }catch(error){result.textContent="Arquivo não validado. "+(error instanceof SyntaxError?"JSON inválido.":String(error.message||"Erro na leitura."));}
+ finally{e.target.value="";}
+});
+
 async function exportBackup(kind){
  const buttons=["downloadFullBackup","exportOrdersCsv","exportProductsCsv"].map($);
  if(buttons.some(b=>b.disabled))return;
@@ -733,6 +782,7 @@ async function exportBackup(kind){
    const tables={},counts={};
    for(const table of Object.keys(backupTables)){message("backupStatus","Exportando "+table+"…");tables[table]=await readBackupTable(table);counts[table]=tables[table].length;}
    const payload={format:"giirassol-public-data-v1",exported_at:new Date().toISOString(),counts,tables,scope:"Dados públicos autorizados; não inclui Auth, arquivos de Storage, esquema SQL nem reservas privadas."};
+   validateBackupPayload(payload);
    downloadBackupText("giirassol-dados-"+stamp+".json",JSON.stringify(payload,null,2),"application/json");
   }else{
    const rows=await readBackupTable(kind);
