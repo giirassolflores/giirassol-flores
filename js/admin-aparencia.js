@@ -40,7 +40,10 @@ function makeResponsivePanel(){
  const card=document.createElement("div");card.className="card appearance-card";card.id="gfResponsivePanel";
  card.innerHTML=`<h2>Personalização por tamanho de tela</h2><p class="muted">A imagem geral é mantida quando não houver uma versão específica. As configurações se adaptam também ao zoom do navegador.</p>
  <label for="gfDevice">Editar aparência de</label><select class="field" id="gfDevice"><option value="desktop">Computador (1440 px ou mais)</option><option value="notebook" selected>Notebook (1024–1439 px)</option><option value="tablet">Tablet (701–1023 px)</option><option value="mobile">Celular (até 700 px)</option></select>
- <div class="gf-responsive-fields"></div><h3>Imagens exclusivas (opcional)</h3><div id="gfDeviceAssets"></div>
+ <div class="gf-responsive-fields"></div><h3>Posição dos enfeites do cabeçalho</h3>
+ <p class="muted">Ajuste cada lado separadamente. Distância 0 deixa o enfeite encostado no canto; altura 0 fica no topo, 50 no centro e 100 na base. Em telas estreitas, o tamanho e o deslocamento são limitados para não cobrir a logo ou os botões.</p>
+ <div id="gfHeaderPositions" class="gf-responsive-fields"></div>
+ <h3>Imagens exclusivas (opcional)</h3><div id="gfDeviceAssets"></div>
  <div class="gf-responsive-actions"><button type="button" class="btn light" id="gfResetDevice">Restaurar padrão deste tamanho</button><button type="button" class="btn light" id="gfPreviewDevice">Pré-visualizar esta tela</button></div>
  <div id="gfDeviceViewport" hidden></div>
  <h3>Minhas paletas de cores</h3><p class="muted">Salve as cores atuais com um nome e reutilize em outra ocasião. O tema original e as campanhas continuam disponíveis.</p>
@@ -50,6 +53,13 @@ function makeResponsivePanel(){
  const fields=card.querySelector(".gf-responsive-fields"), labels={width:"Largura máxima do banner (px)",height:"Altura máxima do banner (px)",gif:"Altura máxima dos GIFs (px)",columns:"Cards por linha (máximo)",gap:"Espaçamento dos cards (px)"};
  for(const [key,label] of Object.entries(labels)){const wrap=document.createElement("div");wrap.innerHTML=`<label for="gfLayout-${key}">${label}</label><input class="field" type="number" id="gfLayout-${key}" min="${A.range[key][0]}" max="${A.range[key][1]}" step="1">`;fields.append(wrap);}
  for(const [key,label,options] of [["fit","Enquadramento",[["contain","Preservar imagem inteira"],["cover","Preencher (pode cortar bordas)"]]],["align","Alinhamento",[["center","Centro"],["left","Esquerda"],["right","Direita"]]]]){const wrap=document.createElement("div");wrap.innerHTML=`<label for="gfLayout-${key}">${label}</label><select id="gfLayout-${key}" class="field">${options.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>`;fields.append(wrap);}
+ const headerLabels={leftSize:"Tamanho máximo (px)",leftX:"Distância do canto esquerdo (px)",leftY:"Posição vertical (%)",rightSize:"Tamanho máximo (px)",rightX:"Distância do canto direito (px)",rightY:"Posição vertical (%)"};
+ for(const [side,title] of [["left","Enfeite esquerdo"],["right","Enfeite direito"]]){
+   const group=document.createElement("fieldset");group.className="gf-header-position-group";group.innerHTML=`<legend>${title}</legend>`;
+   for(const suffix of ["Size","X","Y"]){const key=side+suffix,wrap=document.createElement("div");wrap.innerHTML=`<label for="gfLayout-${key}">${headerLabels[key]}</label><input class="field" type="number" id="gfLayout-${key}" min="${A.range[key][0]}" max="${A.range[key][1]}" step="1">`;group.append(wrap);}
+   $("gfHeaderPositions").append(group);
+ }
+ Object.assign(labels,headerLabels);
  const assetNames={hero_image:"Banner principal",decor_hero_left_top:"GIF superior",decor_hero_left_bottom:"GIF inferior",decor_header_left:"Enfeite esquerdo do cabeçalho",decor_header_right:"Enfeite direito do cabeçalho"};
  for(const key of A.assets){const wrap=document.createElement("div");wrap.className="gf-device-asset";wrap.innerHTML=`<label for="gfAsset-${key}">${assetNames[key]}</label><select class="field" id="gfAsset-${key}"><option value="inherit">Usar imagem geral</option><option value="custom">Imagem exclusiva</option><option value="off">Ocultar neste tamanho</option></select><input type="file" class="field" id="gfFile-${key}" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Arquivo: ${assetNames[key]}"><img id="gfImg-${key}" alt="" hidden>`; $("gfDeviceAssets").append(wrap);}
  const device=()=>$("gfDevice").value, profile=()=>draft.responsive_appearance[device()];
